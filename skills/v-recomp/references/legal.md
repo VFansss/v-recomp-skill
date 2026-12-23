@@ -10,12 +10,12 @@ Git, releases, Pages, CI artifacts and issue attachments are all public. None ma
 - decryption keys;
 - code generated from the game, **including binaries linked with it**. A statically recompiled `.wasm` or `.exe` contains the game's translated code even when it ships no assets.
 
-So a recomp has two kinds of build:
+So there are two kinds of build:
 
 | Build | Contains | Where it goes |
 | --- | --- | --- |
 | Public | Runtime, interpreter or JIT, UI. Reads the player's copy at run time | Pages, releases |
-| Local AOT | Code generated from the player's copy | Only the machine that built it |
+| Private | The public program plus the owner's copy of the game. Rarely also code generated from it (AOT), when the interpreter or JIT is too slow | Only the machine that built it |
 
 Private builds that bundle game data are a local convenience: a separate folder (`private/`, in `.gitignore` and outside `dist/`), `(! Do not redistribute)` to the left of the name, refused by packaging.
 

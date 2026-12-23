@@ -27,9 +27,9 @@ For a reimplementation, it is usually determinism: a fixed-timestep core that re
 ## Architecture that has worked
 
 - A platform-free core, testable without a window, and a thin SDL3 host. No OS headers in the core.
-- Several execution modes behind one runtime: interpreter as reference and fallback, JIT for public speed, AOT for local speed. Code the AOT or JIT cannot handle falls back to the interpreter instead of halting.
+- Several execution modes behind one runtime: interpreter as reference and fallback, JIT for speed, and AOT only if measurements show that both are too slow: it cannot be published, takes long to compile and is a second engine to test. Code the AOT or JIT cannot handle falls back to the interpreter instead of halting.
 - Verify JIT output against the interpreter bit for bit in automated tests.
-- Pin frameworks as Git submodules in `src/third_party/`. Keep changes to them as ordered files in `patches/`, applied inside the submodule by the builds that need it, without committing, with `ignore = dirty` in `.gitmodules`. Builds stop when the pinned commit or a patch changed. A fresh clone must build the public version without `work/`.
+- Pin frameworks as Git submodules in `src/third_party/`. Keep changes to them as ordered files in `patches/`, applied inside the submodule by the builds that need it, without committing, with `ignore = dirty` in `.gitmodules`. When the pinned commit or a patch changed, the next build prepares the submodule again by itself. A fresh clone must build the public version without `work/`.
 - For a second game on the same platform, share the host code and keep only a small adapter per game. Copying it was tried by others and regretted: see [psp.md](knowledge/psp.md#a-second-game).
 - The core reports error **codes**; the interface turns them into text. Translations and tests then do not depend on each other.
 - Game-specific hooks live in a profile folder and verify the game version (known bytes at known addresses) before patching anything.

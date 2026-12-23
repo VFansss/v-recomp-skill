@@ -26,6 +26,7 @@ Projects legitimately diverge. What matters is knowing which differences are fin
 - C++20, CMake presets, Ninja, SDL3; Emscripten for web; Gradle + NDK for Android.
 - AGPL-3.0-only, with separately licensed MIT files where work is meant for upstream projects.
 - Features on `feature/*` branches, pull requests into `master`, `vX.Y.Z` tags on `master`; Conventional Commits. Other strategies are fine only with a reason and the owner's explicit request: see [ci-release.md](references/ci-release.md).
+- `build/` for unfinished pieces, `dist/<command>/` for what can be published, `private/<command>/` for builds with the game inside; packages named `<project>-<version>-<system>-<processor>`: rules B6 to B10 of [build-py-spec.md](references/build-py-spec.md).
 - One root `VERSION` file, so every app, build and tag carries the same number.
 - Shared source in `src/`, platform projects in `android/` and `web/`, online services in `server/`, common settings in `config/`: see [project-layout.md](references/project-layout.md).
 - Web build on GitHub Pages, deployed from `master` after CI is green; native packages from `v*` tags.

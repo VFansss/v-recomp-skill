@@ -47,7 +47,7 @@ player's ISO -> executable -> interpreter / JIT / local AOT -> system calls (HLE
 4. **List the imports** and compare them with what psp-web-recomp and PSPRecomp-Research already implement. hell2k needed 235; 170 were already there. This gives a real estimate of the work.
 5. **Boot headless with the interpreter only**, dump frames to images, then run the same thing in WebAssembly and measure.
 6. **Look for overlays** in the game's archives before trusting any "all functions found" count. Many empty sections in the ELF are a hint that they exist.
-7. Try AOT afterwards. It is an optimisation, and the comparison needs the interpreter as reference.
+7. Try AOT only if the game is still too slow. hell2k made it, then took it out of its normal builds: the interpreter reaches 60 FPS on Windows and the JIT does on an ARM64 phone (Pendemonium, OnePlus Nord 2), while AOT made private builds take about an hour. Heavier games may still need it.
 
 ## Code overlays
 

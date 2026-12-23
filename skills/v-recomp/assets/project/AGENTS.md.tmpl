@@ -6,6 +6,7 @@ Rules for contributors and coding agents.
 
 ## 1. Legal and hygiene (non-negotiable)
 - Never commit or publish game files, extracted assets, decryption keys, code generated from the game, or binaries linked with that code. They stay in the gitignored `work/`, `build/`, `private/` and `.references/`; `dist/` holds only what can be published.
+- `build.py build <command>` leaves its finished result in `dist/<command>/`, or in `private/<command>/` when it contains the game. Never publish, upload or share `private/`, and do not compile private builds unless the owner asks.
 - Keep `config/publish_check.json` current: when you identify a new game file format or name, add it.
 - Run `build.py check legal <path>` on every folder or archive before it is uploaded anywhere.
 - Preserve copyright and license headers in adapted files, and record each source in `THIRD_PARTY_LICENSES.md`.
