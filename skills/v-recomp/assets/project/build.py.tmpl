@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""@@TITLE@@ orchestrator: build, test, serve, package (Python 3 stdlib only, no WSL2, no Bash).
+
+Run without arguments for an interactive menu. Every menu entry is also a subcommand; see --help.
+"""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import http.server
+import json
+import mimetypes
+import os
+import platform
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+from typing import Callable, Sequence
+
+ROOT = Path(__file__).resolve().parent
+BUILD_DIR = ROOT / "build"
+DIST_DIR = ROOT / "dist"
+NAME = "@@NAME@@"
+SERVE_PORT = 8080
+
+sys.path.insert(0, str(ROOT / "tools"))
+import publish_check  # noqa: E402
+
+VERSION_RE = re.compile(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?")
+
+
+class ToolError(RuntimeError):
+    """A tool or artifact is missing or failed; the message says how to fix it."""
+
+
+# ---- tools & processes ---------------------------------------------------------------------
+
+TOOL_HINTS = {
+    "git": "install Git (https://git-scm.com)",
+    "cmake": "install CMake 3.24+ (https://cmake.org)",
+    "ctest": "install CMake 3.24+ (https://cmake.org)",
+    "ninja": "install Ninja (https://ninja-build.org)",
+}
+
+
+def tool(name: str) -> str:
+    found = shutil.which(name)
+    if not found:
+        raise ToolError(f"'{name}' not found: {TOOL_HINTS.get(name, 'install it and retry')}")
+    return found
+
+
+def tool_version(name: str) -> str:
+    path = shutil.which(name)
+    if not path:
+        return "missing"
+    try:
+        out = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return "?"
+    lines = (out.stdout or out.stderr).strip().splitlines()
+    return lines[0] if lines else "?"
+
+
+def run(cmd: Sequence[str], *, cwd: Path = ROOT, env: dict[str, str] | None = None) -> None:
+    print(f"[build.py] {' '.join(cmd)}", flush=True)
+    code = subprocess.run(list(cmd), cwd=cwd, env=env).returncode
+    if code != 0:
+        raise ToolError(f"failed (exit {code}): {' '.join(cmd)}")
+
+
+# ---- version & release notes ---------------------------------------------------------------
+
+def project_version() -> str:
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    if not VERSION_RE.fullmatch(version):
+        raise ToolError(f"invalid VERSION '{version}' (expected MAJOR.MINOR.PATCH[-prerelease])")
+    return version
+
+
+def cmd_check_version(args: argparse.Namespace) -> int:
+    expected = f"v{project_version()}"
+    if args.tag != expected:
+        raise ToolError(f"tag '{args.tag}' does not match VERSION ('{expected}')")
+    print(f"[build.py] {args.tag} matches VERSION.")
+    return 0
+
+
+NOTE_GROUPS = (("Features", "feat"), ("Fixes", "fix"), ("Performance", "perf"))
+COMMIT_RE = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]+)\))?!?:\s*(?P<desc>.+)$")
+PR_COMMIT_RE = re.compile(r"^Merge pull request #\d+|\(#\d+\)\s*$")  # merge commit or squash
+
+
+def git_lines(*args: str) -> list[str]:
+    out = subprocess.run([tool("git"), *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    if out.returncode != 0:
+        raise ToolError(f"git {' '.join(args)}: {out.stderr.strip()}")
+    return [line for line in out.stdout.splitlines() if line.strip()]
+
+
+def previous_tag(tag: str, tags: Sequence[str]) -> str | None:
+    """First older tag in `tags` (newest first). Stable releases skip prerelease tags."""
+    for candidate in tags:
+        if candidate != tag and ("-" in tag or "-" not in candidate):
+            return candidate
+    return None
+
+
+def render_notes(commits: Sequence[tuple[str, str]]) -> str:
+    """Group (sha, subject) pairs by type. PR commits are skipped: GitHub's notes list them.
+
+    Branches merged locally are kept: GitHub does not list them, so they would vanish from the notes.
+    """
+    groups: dict[str, list[str]] = {title: [] for title, _ in NOTE_GROUPS}
+    groups["Other"] = []
+    titles = {kind: title for title, kind in NOTE_GROUPS}
+    for sha, subject in commits:
+        if PR_COMMIT_RE.search(subject):
+            continue
+        match = COMMIT_RE.match(subject)
+        if match:
+            scope = f"**{match['scope']}:** " if match["scope"] else ""
+            groups[titles.get(match["type"], "Other")].append(f"- {scope}{match['desc']} (`{sha}`)")
+        else:
+            groups["Other"].append(f"- {subject} (`{sha}`)")
+    parts = [f"#### {title}\n" + "\n".join(items) for title, items in groups.items() if items]
+    return "### Direct commits\n\n" + "\n\n".join(parts) if parts else ""
+
+
+def cmd_release_notes(args: argparse.Namespace) -> int:
+    tags = git_lines("tag", "--list", "v*", "--merged", args.tag, "--sort=-v:refname")
+    prev = previous_tag(args.tag, tags)
+    rev = f"{prev}..{args.tag}" if prev else args.tag
+    lines = git_lines("log", "--first-parent", "--format=%h%x09%s", rev)
+    notes = render_notes([(sha, subject) for sha, _, subject in (line.partition("\t") for line in lines)])
+    if notes:
+        print(notes)
+    return 0
+
+
+# ---- build, test, package ------------------------------------------------------------------
+
+def preset_names() -> list[str]:
+    presets = json.loads((ROOT / "CMakePresets.json").read_text(encoding="utf-8"))
+    return [p["name"] for p in presets["configurePresets"] if not p.get("hidden")]
+
+
+def build_preset(preset: str, jobs: int = 0) -> Path:
+    if preset not in preset_names():
+        raise ToolError(f"unknown preset '{preset}' (available: {', '.join(preset_names())})")
+    tool("ninja")
+    run([tool("cmake"), "--preset", preset])
+    run([tool("cmake"), "--build", str(BUILD_DIR / preset), *(["-j", str(jobs)] if jobs else [])])
+    return BUILD_DIR / preset
+
+
+def cmd_build(args: argparse.Namespace) -> int:
+    build_preset(args.preset, args.jobs)
+    return 0
+
+
+def cmd_publish_check(args: argparse.Namespace) -> int:
+    return publish_check.main(args.paths)
+
+
+def cmd_test(args: argparse.Namespace) -> int:
+    if publish_check.main([]) != 0:
+        return 1
+    run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"])
+    if args.no_native:
+        print("[build.py] native C++ tests SKIPPED (--no-native).")
+        return 0
+    out = build_preset("native")
+    run([tool("ctest"), "--test-dir", str(out), "--output-on-failure", "--no-tests=error"])
+    return 0
+
+
+def host_label() -> str:
+    system = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}.get(platform.system(), "unknown")
+    machine = platform.machine().lower()
+    return f"{system}-{ {'amd64': 'x64', 'x86_64': 'x64', 'aarch64': 'arm64'}.get(machine, machine) }"
+
+
+def cmd_package(_args: argparse.Namespace) -> int:
+    """Install the native build into dist/, check it for game data, then zip it."""
+    if not (ROOT / "LICENSE").is_file():
+        raise ToolError("LICENSE is missing: add it before packaging anything")
+    label = f"{NAME}-{project_version()}-{host_label()}"
+    stage = DIST_DIR / label
+    if stage.exists():
+        shutil.rmtree(stage)
+    run([tool("cmake"), "--install", str(build_preset("native")), "--prefix", str(stage)])
+    if publish_check.main([str(stage)]) != 0:
+        return 1
+    archive = DIST_DIR / f"{label}.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+        for path in sorted(stage.rglob("*")):
+            if path.is_file():
+                z.write(path, path.relative_to(DIST_DIR))
+    print(f"[build.py] {archive}")
+    return 0
+
+
+# ---- static server (COOP/COEP + HTTP Range) ------------------------------------------------
+
+def parse_range(header: str, size: int) -> tuple[int, int] | None:
+    """Single 'bytes=' range as inclusive (start, end), or None when it cannot be satisfied."""
+    match = re.fullmatch(r"bytes=(\d*)-(\d*)", header.strip())
+    if not match or match.groups() == ("", ""):
+        return None
+    first, last = match.groups()
+    if not first:  # suffix form: the last N bytes
+        start, end = max(size - int(last), 0), size - 1
+    else:
+        start, end = int(first), min(int(last) if last else size - 1, size - 1)
+    return (start, end) if start <= end else None
+
+
+class CoiRangeHandler(http.server.SimpleHTTPRequestHandler):
+    """Static files with the headers SharedArrayBuffer needs, plus byte ranges for large images."""
+
+    remaining: int | None = None
+
+    def end_headers(self) -> None:
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def send_head(self):  # type: ignore[override]
+        self.remaining = None
+        path = self.translate_path(self.path)
+        header = self.headers.get("Range")
+        if not header or not os.path.isfile(path):
+            return super().send_head()
+        size = os.path.getsize(path)
+        span = parse_range(header, size)
+        if span is None:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        start, end = span
+        source = open(path, "rb")
+        source.seek(start)
+        self.remaining = end - start + 1
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(self.remaining))
+        self.end_headers()
+        return source
+
+    def copyfile(self, source, outputfile) -> None:  # type: ignore[override]
+        if self.remaining is None:
+            super().copyfile(source, outputfile)
+            return
+        while self.remaining > 0:
+            chunk = source.read(min(self.remaining, 64 * 1024))
+            if not chunk:
+                break
+            outputfile.write(chunk)
+            self.remaining -= len(chunk)
+
+
+class ExclusiveServer(http.server.ThreadingHTTPServer):
+    # On Windows, address reuse would let two servers share a port and answer at random.
+    allow_reuse_address = os.name != "nt"
+
+
+def lan_addresses() -> list[str]:
+    try:
+        infos = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
+    except OSError:
+        return []
+    return sorted({str(i[4][0]) for i in infos if not str(i[4][0]).startswith("127.")})
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    folder = Path(args.dir).resolve()
+    if not (folder / "index.html").is_file():
+        raise ToolError(f"no index.html in {folder}: build the web target first or pass --dir")
+    mimetypes.add_type("application/wasm", ".wasm")
+    mimetypes.add_type("text/javascript", ".mjs")
+    handler = functools.partial(CoiRangeHandler, directory=str(folder))
+    try:
+        server = ExclusiveServer(("0.0.0.0" if args.lan else "127.0.0.1", args.port), handler)
+    except OSError as exc:
+        raise ToolError(f"cannot listen on port {args.port} ({exc}): pass --port <number>") from exc
+    with server:
+        for host in ["localhost", *(lan_addresses() if args.lan else [])]:
+            print(f"[build.py] http://{host}:{args.port}/")
+        if args.lan:
+            print("[build.py] Over plain HTTP, browsers allow SharedArrayBuffer only on localhost.")
+        print("[build.py] Ctrl+C stops the server.", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
+# ---- info, menu, CLI -----------------------------------------------------------------------
+
+def cmd_info(_args: argparse.Namespace) -> int:
+    print(f"[build.py] {NAME} {project_version()} on {host_label()}")
+    print(f"    {'python':<8} {platform.python_version()}")
+    for name in ("git", "cmake", "ninja", "g++", "clang++", "emcc", "node", "bun"):
+        print(f"    {name:<8} {tool_version(name)}")
+    print(f"    presets  {', '.join(preset_names())}")
+    return 0
+
+
+MENU: list[tuple[str, list[str]]] = [
+    ("Build native release", ["build", "native"]),
+    ("Run all tests", ["test"]),
+    ("Check repository for game data", ["publish-check"]),
+    ("Package native build", ["package"]),
+    ("Tools and versions", ["info"]),
+]
+
+
+def run_menu(input_fn: Callable[[str], str] = input, dispatch: Callable[[list[str]], int] | None = None) -> int:
+    dispatch = dispatch or main
+    while True:
+        print(f"\n=== {NAME} ===")
+        for i, (label, argv) in enumerate(MENU, 1):
+            print(f"  {i}. {label:<36} build.py {' '.join(argv)}")
+        print("  q. Quit")
+        try:
+            choice = input_fn("> ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return 0
+        if choice in ("q", "quit", "exit", ""):
+            return 0
+        if choice.isdigit() and 1 <= int(choice) <= len(MENU):
+            dispatch(MENU[int(choice) - 1][1])
+        else:
+            print("Pick a number from the list, or q.")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="build.py", description=f"{NAME} orchestrator (no arguments: menu)")
+    sub = parser.add_subparsers(dest="command")
+
+    p = sub.add_parser("build", help="Configure and build a CMake preset")
+    p.add_argument("preset", nargs="?", default="native")
+    p.add_argument("-j", "--jobs", type=int, default=0)
+    p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("test", help="publish-check + Python tests + native build and C++ tests")
+    p.add_argument("--no-native", action="store_true", help="Skip the C++ part (machines without a compiler)")
+    p.set_defaults(func=cmd_test)
+
+    p = sub.add_parser("publish-check", help="Fail if game data is in the repo, or in the given folders/archives")
+    p.add_argument("paths", nargs="*", help="Built folders or archives (.zip, .apk) to inspect instead of the repo")
+    p.set_defaults(func=cmd_publish_check)
+
+    sub.add_parser("package", help="Build, check and zip the native release").set_defaults(func=cmd_package)
+
+    p = sub.add_parser("serve", help="Serve a web build with COOP/COEP and HTTP Range")
+    p.add_argument("--dir", default=str(BUILD_DIR / "web"))
+    p.add_argument("--port", type=int, default=SERVE_PORT)
+    p.add_argument("--lan", action="store_true", help="Listen on every interface")
+    p.set_defaults(func=cmd_serve)
+
+    p = sub.add_parser("check-version", help="Fail unless a release tag matches VERSION")
+    p.add_argument("tag")
+    p.set_defaults(func=cmd_check_version)
+
+    p = sub.add_parser("release-notes", help="Markdown notes for commits pushed without a PR")
+    p.add_argument("tag")
+    p.set_defaults(func=cmd_release_notes)
+
+    sub.add_parser("info", help="Detected tools and versions").set_defaults(func=cmd_info)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+    args = build_parser().parse_args(argv)
+    if not args.command:
+        return run_menu()
+    try:
+        return args.func(args)
+    except ToolError as exc:
+        print(f"[build.py] {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

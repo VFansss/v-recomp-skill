@@ -1,0 +1,42 @@
+# AGENTS.md: @@TITLE@@
+
+Rules for contributors and coding agents.
+
+## 1. Legal and hygiene (non-negotiable)
+- Never commit or publish game files, extracted assets, decryption keys, code generated from the game, or binaries linked with that code. They stay in the gitignored `work/`, `build/`, `dist/` and `.references/`.
+- Keep `config/publish_check.json` current: when you identify a new game file format or name, add it.
+- Run `build.py publish-check <path>` on every folder or archive before it is uploaded anywhere.
+- Preserve copyright and license headers in adapted files, and record each source in `THIRD_PARTY_LICENSES.md`.
+
+## 2. Toolchain
+- `build.py` (Python 3, stdlib only) + CMake presets + Ninja. Everything works natively on Windows, macOS and Linux: no WSL2, no required shell scripts.
+- Run it with `py build.py` on Windows and `python3 build.py` on macOS and Linux.
+- `BUILDING.md` explains how to build everything and is linked from `README.md`. Update it in the same commit that changes a command, requirement or target.
+- `src/core/` is standard C++20 with no SDL or OS headers. Platform code lives outside it.
+
+## 3. Knowledge base
+- Read `docs/LEARNINGS.md` before investigating addresses, imports, formats or build problems.
+- Record every confirmed finding, trap and decision there, in the same commit that discovered it.
+
+## 4. References
+- `.references/` is gitignored and strictly read-only. Start from `.references/NOTES.md`.
+- Adapt patterns to this project; check the license before reusing code.
+
+## 5. Tests and commits
+- Write tests alongside each module. They pass without game data; tests that need it skip with a message.
+- Run `build.py test` before every commit.
+- Develop on topic branches (`feature/`, `fix/`, `docs/`) and merge to `master` through pull requests. Release tags (`vX.Y.Z`) go on `master`.
+- Do not add other long-lived branches (`dev`, `release/*`) unless the owner explicitly asks. Record the reason in `docs/LEARNINGS.md`.
+- Focused Conventional Commits.
+- All repository content is in English.
+
+## 6. Versioning
+- The root `VERSION` file is the only source. Nothing else hardcodes a version.
+- Feature branch merged: bump minor, reset patch. Fix: bump patch. Major: only the owner.
+- Release tags are `v` + `VERSION`.
+
+## 7. Actions that need the owner's explicit request
+Agents often run with the owner's GitHub account, so GitHub will not stop them. Never do these on your own initiative:
+- push directly to `master`, or merge with failing CI;
+- create, move or delete a `v*` tag, or delete a release;
+- change or disable a repository protection.

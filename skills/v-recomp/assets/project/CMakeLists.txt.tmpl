@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.24)
+
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" @@PREFIX@@_VERSION)
+string(STRIP "${@@PREFIX@@_VERSION}" @@PREFIX@@_VERSION)
+if(NOT @@PREFIX@@_VERSION MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)(-.+)?$")
+    message(FATAL_ERROR "Invalid VERSION: '${@@PREFIX@@_VERSION}'")
+endif()
+project(@@NAME@@ VERSION "${CMAKE_MATCH_1}" LANGUAGES C CXX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(@@PREFIX@@_BUILD_TESTS "Build the C++ tests" ON)
+
+# Our own targets build warning-free; vendored code is not held to this.
+add_library(@@NAME@@_warnings INTERFACE)
+target_compile_options(@@NAME@@_warnings INTERFACE
+    $<$<CXX_COMPILER_ID:MSVC>:/W4 /utf-8>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
+
+# Portable core: standard C++20 only, no SDL or OS headers.
+add_library(@@NAME@@_core STATIC src/core/version.cpp)
+target_include_directories(@@NAME@@_core PUBLIC src/core)
+target_compile_definitions(@@NAME@@_core PRIVATE @@PREFIX@@_VERSION="${@@PREFIX@@_VERSION}")
+target_link_libraries(@@NAME@@_core PRIVATE @@NAME@@_warnings)
+
+add_executable(@@NAME@@ src/app/main.cpp)
+target_link_libraries(@@NAME@@ PRIVATE @@NAME@@_core @@NAME@@_warnings)
+if(MINGW)
+    target_link_options(@@NAME@@ PRIVATE -static)  # no libstdc++/libgcc DLLs to ship
+endif()
+
+install(TARGETS @@NAME@@ RUNTIME DESTINATION .)
+install(FILES LICENSE THIRD_PARTY_LICENSES.md README.md DESTINATION .)
+
+if(@@PREFIX@@_BUILD_TESTS)
+    enable_testing()
+    add_executable(@@NAME@@_tests tests/test_core.cpp)
+    target_link_libraries(@@NAME@@_tests PRIVATE @@NAME@@_core @@NAME@@_warnings)
+    add_test(NAME core COMMAND @@NAME@@_tests)
+endif()

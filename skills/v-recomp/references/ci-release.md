@@ -1,0 +1,166 @@
+# Branches, CI, releases and versioning
+
+## Branching strategy
+
+- `master` is always releasable. Work happens on `feature/*`, `fix/*` or `docs/*` branches and arrives through pull requests.
+- `vX.Y.Z` tags are placed on `master` commits.
+- The owner may push small changes, such as a README fix, straight to `master`. The changelog still picks them up. Agents do it only when asked.
+
+A long-lived branch such as `dev` or `release/1.x` is acceptable when it solves a real problem, for example maintaining an old release while `master` moves on, or integrating several features that cannot ship separately. It needs both a stated reason and the owner's explicit request. Agents never introduce one on their own. When adopted, record the reason in `docs/LEARNINGS.md` and update `AGENTS.md`, workflow triggers, the tag check and the rulesets together, because all of them assume `master`.
+
+## Changelog
+
+The release workflow joins two lists:
+
+1. GitHub's generated notes: merged pull requests and new contributors.
+2. `build.py release-notes <tag>`: whatever reached `master` without a pull request since the previous tag, grouped by Conventional Commit type, including branches merged locally.
+
+It recognises pull requests by GitHub's default subjects, `Merge pull request #N` and `title (#N)`. Use merge or squash and keep those subjects: a rebase merge leaves neither, so its commits appear in both lists.
+
+## Workflows
+
+| Workflow | Trigger | Result |
+| --- | --- | --- |
+| `ci.yml` (scaffolded) | Push to any branch | Hygiene, then build and tests on Windows, Linux, macOS |
+| `deploy-web.yml` (optional) | CI green on `master` | Publishes the site CI already built |
+| `release.yml` (optional) | `v*` tag | Gate, packages, GitHub Release with checksums |
+
+Copy the optional ones from `assets/optional/workflows/` to `.github/workflows/` when there is something to ship.
+
+### Jobs
+
+Workflows are named `CI`, `Deploy Web` and `Release`. Job IDs are verb-object and mean the same thing in every project:
+
+| ID | Visible name | Workflow |
+| --- | --- | --- |
+| `check-ci` | Check - CI | CI: game-data check and Python tests |
+| `check-release` | Check - Release | Release: game-data check, tag matches `VERSION`, commit on `master` |
+| `build-desktop` | Build - Windows x64, Build - Linux x64, Build - macOS ARM64 | CI, Release |
+| `build-android` | Build - Android | CI, Release |
+| `build-web` | Build - Web | CI |
+| `deploy-web` | Deploy - Web | Deploy Web |
+| `publish-release` | Publish - Release | Release |
+
+**Extending the names.** When a project needs another job, append tags to the closest base name:
+
+`<verb>-<target>[-<platform>][-<type>]`, or any other `-<tag>` that says what is different.
+
+| Need | ID | Visible name |
+| --- | --- | --- |
+| Desktop build for Linux on ARM | `build-desktop-linux-arm64` | Build - Linux ARM64 |
+| Debug APK next to the release one | `build-android-debug` | Build - Android Debug |
+| Second web build with threads | `build-web-threads` | Build - Web Threads |
+| Nightly check of links | `check-links` | Check - Links |
+
+- Lowercase words joined by hyphens, general to specific. The visible name is `Verb - Target Tags`, with the verb set apart so lists scan easily. Desktop builds show the OS and architecture instead of the word "Desktop".
+- The usual variant keeps the plain name. Add a tag only for what tells two jobs apart, never as a description: `build-android`, not `build-android-arm64-jit-apk`.
+- Reuse the verbs `check`, `build`, `deploy`, `publish`. Add a verb only when none fits.
+- Same steps with different values: use a matrix, as `build-desktop` does. Different steps: use a separate tagged job.
+- Uploaded artifacts follow the same tags.
+
+### Legal check
+
+The search for game data is a step with "legal check" in its name, so its result is visible at a glance. It runs in three places, because each sees different files:
+
+1. First step of `check-ci` and `check-release`, on the repository. If it fails, no build starts.
+2. In each build job, on what that job produced, before the upload. For desktop, `build.py package` does it.
+3. In `publish-release`, on the final downloaded packages.
+
+It is a step rather than a job because it takes seconds and already blocks everything after it. See [legal.md](legal.md) for the rules it applies.
+
+### How many jobs
+
+One job per platform, plus one fast check in front. Every job starts a clean machine and repeats checkout and setup, so a split must pay for itself. Split when the work needs another OS, benefits from running in parallel, needs different permissions or secrets, or should be retried alone. Otherwise add a step to an existing job: lint, unit tests and packaging of the same build belong together.
+
+### Principles
+
+- Workflows call `build.py`; logic does not live in YAML.
+- `permissions: contents: read` by default, widened only on the job that publishes.
+- Deploy the artifact that was tested, do not rebuild it.
+- A platform that does not work yet may be marked `continue-on-error`, with a comment saying what is broken. Do not list it as supported meanwhile.
+- Before adding workflows, check that each action is at its current major version. GitHub retires old Node runtimes, and versions copied from an older project are often behind.
+- Pin the Emscripten version. `latest` breaks builds with no change in the repository.
+- Pass tags and branch names through `env`, never interpolate them inside `run`.
+
+When builds get slow, add ccache and a dependency-source cache as in smashset-forever's `.github/actions/`.
+
+## Web job
+
+`deploy-web.yml` expects this job in `ci.yml`, adjusted to the project's preset and output folder:
+
+```yaml
+  build-web:
+    name: Build - Web
+    needs: check-ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-build
+      - uses: mymindstorm/setup-emsdk@v16
+        with:
+          version: "7.0.1"  # keep equal to the version in BUILDING.md
+      - name: Build
+        run: python build.py build web
+      - name: Legal check (no game data in the site)
+        run: python build.py publish-check build/web/site
+      - name: Required files are present
+        run: |
+          for f in index.html index.js index.wasm; do test -f "build/web/site/$f" || { echo "::error::missing $f"; exit 1; }; done
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/master'
+        with:
+          name: web-site
+          path: build/web/site
+          if-no-files-found: error
+```
+
+List every file the page cannot work without, including icons, manifest and service worker: a missing one otherwise shows up only on the live site. Stage only the files to publish in `site/`; do not upload a whole build folder. In the repository settings, Pages must use "GitHub Actions" as its source.
+
+## Versioning
+
+`VERSION` holds `MAJOR.MINOR.PATCH[-prerelease]`. CMake, Android, the UI and the tag check all read it.
+- Feature branch merged: minor + 1, patch 0. Fix: patch + 1. Major: only the owner, by hand.
+- Android `versionCode` is computed from it and must always increase.
+- Development builds should show the commit too (`1.2.0+abc1234`), so bug reports identify the build.
+
+## Releasing
+
+Only when the owner asks:
+1. Bump `VERSION` through a pull request.
+2. On the merged `master` commit: `py build.py test`, then `py build.py check-version vX.Y.Z`.
+3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+The workflow refuses a tag that does not match `VERSION` or is not on `master`. A `-rc.1` style suffix publishes a pre-release.
+
+If a release went wrong, prefer fixing it and releasing the next patch once people may have downloaded it. If it is minutes old or never published, the owner may decide to reuse the version: delete the release and the tag, then tag again. An agent does this only on explicit request.
+
+Start the notes with which file to download for each platform, and that the player's own copy is needed.
+
+## Repository page
+
+A repository without these looks abandoned and is hard to find. Complete them before making it public or announcing a release.
+
+| Item | How |
+| --- | --- |
+| Description | One sentence: what it is and which game |
+| Website | The Pages URL, once the web build is live |
+| Topics | `recomp`, `recompilation`, `preservation`, the original platform (`psp`), the technologies used (`sdl3`, `wasm`, `android`) |
+| Social preview | `media/social-preview.png`, 1280×640, under 1 MB, original artwork |
+
+The first three can be set from the terminal, after the owner agrees with the text:
+
+```
+gh repo edit <owner>/<repo> --description "..." --homepage "https://..." --add-topic recomp,recompilation
+```
+
+The social preview has no API. Prepare the image, then ask the owner to upload it in **Settings → General → Social preview**. As with the protections, keep reminding them until this returns `true`:
+
+```
+gh api graphql -f query='{repository(owner:"<owner>",name:"<repo>"){usesCustomOpenGraphImage}}' --jq .data.repository.usesCustomOpenGraphImage
+```
+
+Keep the image source (SVG) in `media/` and render it with a headless browser, as described in hell2k's `media/README.md`.
+
+## Repository protection
+
+See [github-protection.md](github-protection.md). Check it before every release.

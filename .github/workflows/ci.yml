@@ -1,0 +1,39 @@
+name: CI
+
+# Scaffolds a project from the templates, then builds, tests and packages it on every desktop OS.
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: ["*.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-desktop:
+    name: Build - ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: Windows x64, os: windows-latest }
+          - { label: Linux x64, os: ubuntu-latest }
+          - { label: macOS ARM64, os: macos-latest }
+    steps:
+      - uses: actions/checkout@v7
+      # Use the template's own setup action, so it is tested too.
+      - name: Unpack the setup-build template
+        shell: bash
+        run: |
+          mkdir -p .github/actions/setup-build
+          cp skills/v-recomp/assets/project/dot_github/actions/setup-build/action.yml.tmpl .github/actions/setup-build/action.yml
+      - uses: ./.github/actions/setup-build
+      - name: Scaffold, build, test and package a project
+        run: python -m unittest discover -s tests -v

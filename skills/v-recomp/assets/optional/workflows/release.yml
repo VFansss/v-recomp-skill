@@ -1,0 +1,98 @@
+name: Release
+
+# A v* tag publishes. A manual run builds the packages for inspection and publishes nothing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-release:
+    name: Check - Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Legal check (no game data in the repository)
+        run: python build.py publish-check
+      - name: Tag matches VERSION and is on master
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python build.py check-version "$TAG"
+          git merge-base --is-ancestor HEAD origin/master \
+            || { echo "::error::$TAG is not on master"; exit 1; }
+
+  build-desktop:
+    name: Build - ${{ matrix.label }}
+    needs: check-release
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: Windows x64, os: windows-latest }
+          - { label: Linux x64, os: ubuntu-latest }
+          - { label: macOS ARM64, os: macos-latest }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-build
+      - name: Build and test
+        run: python build.py test
+      - name: Package (includes the legal check on its contents)
+        run: python build.py package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ runner.os }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish - Release
+    needs: build-desktop
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: packages
+          merge-multiple: true
+      - name: Legal check (no game data in the packages)
+        run: python build.py publish-check packages
+      - name: Checksums
+        run: cd packages && sha256sum * > SHA256SUMS.txt
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          {
+            printf 'These packages contain no game files. You need your own legally obtained copy of the game.\n\n'
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body
+            printf '\n'
+            python build.py release-notes "$TAG"
+          } > notes.md
+          gh release create "$TAG" packages/* --verify-tag --title "$TAG" --notes-file notes.md "${flags[@]}"

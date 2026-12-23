@@ -1,0 +1,82 @@
+---
+name: v-recomp
+description: VFansss's method for cross-platform game recompilations, ports and engine reimplementations (Web, Windows, macOS, Linux, Android). Use it to start a new recomp or port, and whenever such a project needs its build.py, CMake presets, CI/release pipeline, GitHub Pages web build, Android build, Cloudflare Worker, .references folder, AGENTS.md, versioning or game-data hygiene set up, changed, reviewed or brought in line with the other projects, even if the user only says "new recomp", "nuovo recomp", "porting" or "fai come in hell2k / smashset".
+license: MIT
+---
+
+# v-recomp
+
+How to start and maintain a game recomp so each project begins from what the previous ones learned.
+
+The goal: one codebase that runs natively on Web, Windows, macOS, Linux and Android, published openly, with zero bytes of the original game in anything public.
+
+## Three levels of rules
+
+Projects legitimately diverge. What matters is knowing which differences are fine.
+
+**Fixed.** Do not change these without the owner saying so.
+- No game files, or code generated from them, in git, releases, Pages or CI artifacts. Players bring their own copy. See [legal.md](references/legal.md).
+- `build.py` is the single entry point: Python 3, stdlib only, native on every OS. No WSL2, no required shell scripts.
+- `BUILDING.md` always exists and is linked from `README.md`. People build either with `build.py` or by reading it, so the two must agree.
+- Original game files and reference repositories stay in gitignored folders; `.references/` is read-only.
+- The root `VERSION` file is the only version source. Agents never bump MAJOR.
+- Tests run without game data. Repository content is in English; talk to the user in their language.
+
+**Default.** Use these unless the project gives a reason not to, and record the reason in `docs/LEARNINGS.md`.
+- C++20, CMake presets, Ninja, SDL3; Emscripten for web; Gradle + NDK for Android.
+- AGPL-3.0-only, with separately licensed MIT files where work is meant for upstream projects.
+- Features on `feature/*` branches, pull requests into `master`, `vX.Y.Z` tags on `master`; Conventional Commits. Other strategies are fine only with a reason and the owner's explicit request: see [ci-release.md](references/ci-release.md).
+- Web build on GitHub Pages, deployed from `master` after CI is green; native packages from `v*` tags.
+- Online features on a small relay with a pure core plus Bun and Cloudflare Worker adapters.
+
+**Decided per project.** Ask, in one round, only what the request and files do not answer.
+1. Which game, edition and platform; does the user have a local copy, and where?
+2. Static recompilation, or engine reimplementation? See [approach.md](references/approach.md).
+3. Which platforms come first? All five remain the goal, but one must work first.
+4. Any upstream to build on or contribute to? That can constrain the license.
+5. Is an online feature actually wanted? If not, no server.
+
+## Starting a new project
+
+1. Settle the questions above.
+2. Read [legal.md](references/legal.md) and [approach.md](references/approach.md).
+3. Generate the skeleton (`python3` instead of `py` on macOS and Linux):
+   ```
+   py <this skill>/scripts/scaffold.py --name my-game --title "My Game Forever" --dest <folder>
+   ```
+   It never overwrites files. Use the script rather than retyping the templates: it is tested, and it keeps projects comparable.
+4. Run `git init -b master`, add `LICENSE` with the full license text, and put the local game copy under `.references/`.
+5. Fill `config/publish_check.json` from the real game files before the first commit.
+6. Fill `.references/NOTES.md`. See [project-layout.md](references/project-layout.md).
+7. Run `py build.py test`. The skeleton builds and passes as generated, so a failure here is a toolchain problem worth fixing now.
+8. Prove the riskiest assumption with a small measured experiment before building features. [approach.md](references/approach.md) says which one that usually is.
+
+9. When the GitHub repository exists, get the owner to enable the protections in [github-protection.md](references/github-protection.md), and keep reminding them until it is done. Fill in the repository page as described in [ci-release.md](references/ci-release.md).
+
+Add web, Android, release and server parts when the project reaches them. Empty folders and disabled workflows only rot.
+
+## Working on an existing project
+
+Its own `AGENTS.md` and `docs/LEARNINGS.md` win over this skill. Read them first.
+
+To bring a project in line, compare it with this skill and report the differences as: missing safety rule, missing default, or deliberate divergence. Propose changes and let the user choose. Do not rewrite a working `build.py` to match the template.
+
+## What to read
+
+| Task | Read |
+| --- | --- |
+| What may be published, licenses, clean-room boundaries | [legal.md](references/legal.md) |
+| Recomp or reimplementation, first experiments, runtime traps | [approach.md](references/approach.md) |
+| Folders, `.references/`, LEARNINGS, AGENTS.md | [project-layout.md](references/project-layout.md) |
+| Adding or changing `build.py` commands and presets | [build-py.md](references/build-py.md) |
+| Branches, changelog, CI, releases, Pages deploy, versioning, GitHub page (topics, social preview) | [ci-release.md](references/ci-release.md) |
+| GitHub rulesets, secret blocking, what agents must not bypass | [github-protection.md](references/github-protection.md) |
+| Browser build, portal, storage, threads | [web.md](references/web.md) |
+| APK, signing, launcher, lifecycle | [android.md](references/android.md) |
+| Relay server, Worker, save sync | [worker.md](references/worker.md) |
+
+`assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets.
+
+## Keeping this skill current
+
+At the end of a milestone, ask what was learned that would help a different game. Only that belongs here; facts about one game stay in its `docs/LEARNINGS.md`. Propose the change to the user and make it in the skill's source repository, never in the installed copy, which the next update overwrites.

@@ -1,0 +1,25 @@
+# Building @@TITLE@@
+
+Everything goes through `build.py`. Run it without arguments for a menu, or with `--help` for all options. Commands below use `py` (Windows); on macOS and Linux use `python3`.
+
+## Requirements
+
+- Python 3.11+, Git, CMake 3.24+, Ninja
+- A C++20 compiler: GCC, Clang or MSVC
+
+`py build.py info` shows what is installed and what is missing.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `py build.py info` | Detected tools, versions and presets |
+| `py build.py build native` | Release build for this machine, in `build/native/` (`native-debug` for debugging) |
+| `py build.py test` | Game-data check, Python tests, native build and C++ tests |
+| `py build.py publish-check [paths]` | Look for game data in the repository, or in the given folders and archives |
+| `py build.py package` | Checked zip of the native build, in `dist/` |
+| `py build.py serve --dir <folder>` | Serve a web build locally (`--lan` for other devices) |
+| `py build.py check-version <tag>` | Check that a release tag matches `VERSION` |
+| `py build.py release-notes <tag>` | Changes that reached `master` without a pull request |
+
+No game data is needed to build or test.
