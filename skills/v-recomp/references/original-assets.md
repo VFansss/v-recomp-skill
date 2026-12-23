@@ -5,6 +5,7 @@
 For replacing or adding artwork with original material. It was learned while making 3D characters, music and texts for games that are not recomps, but the tools are the same. Before using anything downloaded, see [legal.md](legal.md#licenses).
 
 - [Meshy: 3D models from text or images](#meshy-3d-models-from-text-or-images)
+- [Keep only the GLB, rebuild the rest](#keep-only-the-glb-rebuild-the-rest)
 - [Changing a model without generating it again](#changing-a-model-without-generating-it-again)
 - [Blender without installing it](#blender-without-installing-it)
 - [Audio](#audio)
@@ -25,10 +26,55 @@ For replacing or adding artwork with original material. It was learned while mak
 
 Never use a picture of the original game's artwork as reference for something meant to be original. For a real person, ask for their consent and keep pictures and models out of the public repository.
 
-**What to keep**
-- The GLB is enough as archive: FBX, OBJ, USDZ, STL and `.blend` can be made again from it.
-- One exception: the colour texture inside the GLB can be a JPEG, while the FBX archive has the same one as lossless PNG. Take out the PNG files (`unzip -j <file>.zip -x '*.fbx'`) before deleting anything. In one project this went from 1.6 GB to 229 MB.
-- Next to the data, note what was deleted, why it existed, the exact commands to rebuild it, and the tool version.
+What to keep afterwards: [next section](#keep-only-the-glb-rebuild-the-rest).
+
+## Keep only the GLB, rebuild the rest
+
+Meshy gives each model in many formats, and together they take a lot of space: one archive went from 1.6 GB to 229 MB. Keep the GLB and rebuild the others when somebody needs them, with [`restore_3d_formats.py`](../assets/optional/tools/restore_3d_formats.py) and a temporary copy of Blender.
+
+### What to archive
+
+One folder per model:
+
+| File | Why |
+| --- | --- |
+| `<model>.glb` | Shape, textures, bones and animation. **Everything else is rebuilt from it** |
+| Other `.glb` files, such as `-walking` and `-running` | Meshy gives each animation as a separate file |
+| `original-textures/*.png` | Colour, normal, roughness and metallic without loss, from the FBX archive: `unzip -j <file>.zip -d original-textures -x '*.fbx'`. The colour texture inside the GLB can be a JPEG |
+| Meshy's answer (`task.json`), preview, source picture | Shows how the model was made |
+
+Download everything before a subscription ends. A GLB that was deleted cannot be rebuilt: it exists only on Meshy, as long as the account keeps it.
+
+### Before deleting the other formats
+
+1. Check that the GLB opens and that the PNG files are really in `original-textures/`.
+2. **Rebuild one model of each kind first** (still, with bones, animated) and read the result. Delete only after `ALL OK`.
+3. Show the user the list and the space gained, and ask.
+4. Write next to the data what was deleted, when, and the command to rebuild it.
+
+### Rebuild
+
+1. Get Blender without installing it: see [below](#blender-without-installing-it).
+2. Run the script on one model folder:
+   ```
+   <blender folder>\blender.exe -b --factory-startup --python-exit-code 1 -P restore_3d_formats.py -- <model folder> [--out <folder>] [--textures <name>]
+   ```
+   The last option is for archives whose PNG folder is not called `original-textures`. Keep `--python-exit-code 1` **before** `-P`: without it Blender reports success even when the script crashes.
+3. The new files are in `<model folder>/restored/`. The script opens each one again and compares triangles, and for FBX, USDZ and `.blend` also bones and length of the animation. Read any `NOTE` line: it says when the lossless texture was not used. Use them only if it ends with `ALL OK`.
+4. Delete the Blender folder.
+
+| Format | Used for |
+| --- | --- |
+| FBX, zipped with textures | Unity, Unreal, Mixamo; the most common for animation |
+| OBJ, zipped with `.mtl` and textures | Almost any 3D program, and slicers |
+| USDZ | Augmented reality on iPhone and iPad |
+| STL | 3D printing, shape only |
+| `.blend` | Blender |
+| 3MF | Colour 3D printing. Not produced: open the OBJ in a slicer and save it from there |
+
+**What differs from Meshy's files:** they are not identical byte for byte. FBX and OBJ link only colour and normal map, so take roughness and metallic from `original-textures/`.
+
+Checked on 2026-12-23 with Blender 5.3.1, on a still model of 30,000 triangles and one with 28 bones and two animations: same triangles, bones and duration. For one animation the pose was also compared frame by frame, and it matched.
 
 ## Changing a model without generating it again
 
@@ -54,10 +100,12 @@ Good for converting formats from a script. Checked with Blender 5.3 on Windows.
 | 80 extra triangles, and a small sphere in the FBX | The glTF importer adds an icosphere to draw bones. Remove it (`pose.bones[].custom_shape`) before counting and exporting |
 | More bones after FBX export (28 became 34) | Extra end bones. Use `add_leaf_bones=False` |
 | Textures missing, "not copying" | `path_mode='COPY'` ignores pictures packed in the GLB. Write `img.packed_file.data` to disk, set `img.filepath`, then `img.unpack(method='REMOVE')` |
+| An animation loses its last or first frame | Three causes together: Blender works at 24 fps while Meshy uses 30; glTF clips start at 0 but the scene at 1; the FBX exporter cuts an end of 18.99999 down to 18. Set the fps before importing, then round the range of each action and of the scene |
+| "Success" after a crash | Blender ignores Python errors without `--python-exit-code 1` |
 | Material looks different in FBX or OBJ | They carry only colour and normal map. Keep roughness and metallic as separate files |
 | Warning about `Material.use_nodes` | Deprecated in 5.x |
 
-**The script must check its own result**: import OBJ, FBX and STL again and compare the number of triangles with the GLB; for animated models also bones and frames. Exit with an error code if anything differs.
+The script above already handles these. If you write another one, make it open its own files again and compare them with the source, and exit with an error if anything differs.
 
 In Node, `sharp` turns pictures into three-channel sRGB with `.raw()`. For a one-channel mask use `.toColourspace('b-w')`.
 

@@ -91,11 +91,11 @@ To bring a project in line, compare it with this skill and report the difference
 | APK, signing, launcher, backup, checklist before the first public APK | [android.md](references/android.md) |
 | Linux and macOS (placeholder) | [linux-macos.md](references/linux-macos.md) |
 | Relay server, Worker, save sync | [worker.md](references/worker.md) |
-| Making original 3D models (Meshy, Blender), audio, large amounts of text | [original-assets.md](references/original-assets.md) |
+| Making original 3D models (Meshy), **saving space by keeping only the GLB and rebuilding FBX, OBJ, USDZ, STL with Blender**, audio, large amounts of text | [original-assets.md](references/original-assets.md) |
 | Checking pictures, sound, browser or phone without a person; flaky or non-deterministic tests | [testing.md](references/testing.md) |
 | Shell traps on Windows, several agents or worktrees, large merges, collecting lessons from sessions | [working-with-agents.md](references/working-with-agents.md) |
 
-`assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method.
+`assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method, and the Blender script that rebuilds 3D formats from a GLB.
 
 ## Keeping this skill current
 

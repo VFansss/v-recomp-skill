@@ -8,7 +8,7 @@ license: MIT
 
 Turn the handoffs into improvements of the `v-recomp` skill, without duplicates and without losing details.
 
-Anything the user adds to the command, such as one project or another folder, limits what to read. By default read every file under `C:\temp\handoffs` on Windows or `/tmp/handoffs` elsewhere. If there are none, say so and suggest running `/v-braindump` in the sessions that did the work.
+Anything the user adds to the command, such as one project or another folder, limits what to read. By default read every file under `C:\handoff` on Windows or `~/handoff` on Linux and macOS. If there are none, say so and suggest running `/v-braindump` in the sessions that did the work.
 
 ## Steps
 

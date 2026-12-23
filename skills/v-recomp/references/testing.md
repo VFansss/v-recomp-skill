@@ -56,6 +56,9 @@ Node's built-in `WebSocket` and the Chrome DevTools Protocol can drive headless 
 | An optional click hangs for minutes | `.click().catch(...)` on a disabled element waits until the test's timeout. Make the state deterministic |
 | Scripted player hangs | It answers one kind of prompt only. Handle every kind, and bound every loop |
 
+- To locate an error in a packed page, build it without minification and print `e.stack`.
+- `playwright test -g "<text>"` matches any part of a title: a short text can start almost the whole suite.
+- If the test runner hides `console.log`, write to a file whose path comes from an environment variable.
 - Drive a game through a hook on `window` (`step(n)`, `press(key)`, `state`) inside one `evaluate`: far faster than real time.
 - To read a generated page: `msedge --headless=new --virtual-time-budget=5000 --dump-dom http://127.0.0.1:PORT/`.
 - **Full screen needs a human gesture.** Automating it wasted more than 20 minutes. Give the user a build to try; `-sSINGLE_FILE=1` makes one HTML file that opens with a double click, if the build has no threads.

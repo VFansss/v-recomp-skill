@@ -16,7 +16,7 @@ Do not modify the repository: no edits, no commits.
 
 Write one file: `<base>/<project>/handoff_<branch or role>.md`
 
-- `<base>` is `C:\temp\handoffs` on Windows, `/tmp/handoffs` elsewhere. `/tmp` may be emptied at restart: say so.
+- `<base>` is `C:\handoff` on Windows and `~/handoff` on Linux and macOS. Create it if missing.
 - `<project>` is the name of the repository, not of the worktree folder. In a worktree, `git rev-parse --path-format=absolute --git-common-dir` shows the main one.
 - In the branch name replace `/` with `-`.
 - If the file exists, read it. Extend it if it comes from this same work, otherwise add a number to the new name.

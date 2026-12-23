@@ -53,7 +53,7 @@ Two short commands collect what agents learn, so it is not lost when their sessi
 
 | Command | Use |
 | --- | --- |
-| `/v-braindump` | In each session, before closing it. Writes its lessons to `C:\temp\handoffs\<project>\` (`/tmp/handoffs/` on Linux and macOS). Works in any project |
+| `/v-braindump` | In each session, before closing it. Writes its lessons to `C:\handoff\<project>\` (`~/handoff/<project>/` on Linux and macOS). Works in any project |
 | `/v-recomp-learn` | Once, at the end. Reads those files and brings what is useful into this repository |
 
 ## Layout
@@ -65,7 +65,7 @@ skills/v-recomp/
     knowledge/         experience by kind of game: PSP, old Windows games, clean room
   scripts/scaffold.py  creates a new project
   assets/project/      templates used by the scaffolder
-  assets/optional/     release and Pages workflows, GitHub rulesets, AGENTS.md blocks
+  assets/optional/     release and Pages workflows, GitHub rulesets, AGENTS.md blocks, 3D format restorer
 skills/commands/       one folder per command: v-braindump, v-recomp-learn
 tests/                 scaffolds a project, builds, tests and packages it
 ```
