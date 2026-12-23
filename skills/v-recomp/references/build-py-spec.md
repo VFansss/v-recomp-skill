@@ -81,12 +81,13 @@ An empty or missing list has no command. A single build, such as the site, needs
 | File | Example |
 | --- | --- |
 | For players | `mygame-1.2.0-windows-x64.zip`, `mygame-1.2.0-android-arm64.apk` |
+| For players, one file for several processors | `mygame-1.2.0-android-universal.apk`, `mygame-1.2.0-macos-universal.zip` |
 | Not for players | `mygame-1.2.0-android-arm64-debug.apk`, `…-unsigned.apk` |
 | Private | `DO-NOT-REDISTRIBUTE-mygame-1.2.0-android-arm64.apk` |
 
 - **The version is always there**, read from `VERSION`, never typed by hand. Without it, two downloads of different versions look the same.
 - **The plain name is the one for players.** A variant is written only when the file is something else, so `release` is never needed.
-- Lower case, hyphens, no spaces. Systems and processors are written as in the commands: `windows`, not `win`; `x64`, `arm64`, or `universal` when one file fits all.
+- Lower case, hyphens, no spaces. Systems and processors are written as in the commands: `windows`, not `win`; `x64`, `arm64`, or `universal` when one file holds the code for several processors. Android and macOS both use this word.
 - Programs and folders **inside** a package keep a fixed name (`mygame.exe`), so shortcuts and saves survive an update.
 - One function in `build.py` makes the name for every package. Workflows find the files with a pattern such as `mygame-*-windows-x64.zip`.
 

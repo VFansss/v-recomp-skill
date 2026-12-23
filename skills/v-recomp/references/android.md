@@ -33,8 +33,9 @@ Kotlin or Java is a project choice: smashset-forever uses the first, hell2k the 
 - Gradle needs its own JDK (21 today). `build.py` looks for it, so the system `JAVA_HOME` can point elsewhere, for example to the newer one Ghidra wants.
 - `versionName` and `versionCode` come from `VERSION` (`major * 10000 + minor * 100 + patch`). Minor and patch must stay below 100.
 - Two commands, `build android-debug` and `build android-release`. Debug builds use the `.debug` application ID, so they install next to the public app.
+- `build android-debug --abis arm64-v8a,x86_64` chooses the processors; `build.py` passes them to Gradle's `abiFilters` and makes the file name from them.
 - Iterate with one ABI: `arm64-v8a` for phones, `x86_64` for the emulator. Put the ABI in the APK name, so an emulator build is not sent to a phone by mistake.
-- Publish a universal APK, or `arm64-v8a` alone when the project depends on an ARM64 JIT. Say which in the release notes. An APK holds native code only for the processors it was built for: "Android" alone does not mean it runs on all of them. Nearly all phones are ARM64; `x86_64` serves the emulator and a few Chromebooks.
+- **One processor or universal?** A universal APK holds the native code for several, normally `arm64-v8a` and `x86_64`, plus `armeabi-v7a` if 32-bit phones matter. Its name says `android-universal`, and the release notes list what is inside. It runs on more devices and nobody picks the wrong file, but native code is compiled and downloaded once per processor. Publish `arm64-v8a` alone when the project depends on an ARM64 JIT, as hell2k does: elsewhere it would be slow. Test each processor you include. An APK holds native code only for the processors it was built for: "Android" alone does not mean it runs on all of them. Nearly all phones are ARM64; `x86_64` serves the emulator and a few Chromebooks.
 - Keep native libraries uncompressed (`useLegacyPackaging = false`), needed by devices with 16 KB memory pages.
 - Run lint in release builds and let errors stop them.
 
