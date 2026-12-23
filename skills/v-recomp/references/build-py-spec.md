@@ -1,8 +1,18 @@
-# What `build.py` must be
+# What `build.py` should be
 
-> **Draft, 2026-12-23.** Sections A to F are agreed in outline and the skeleton implements them. *(open)* marks what still waits for the owner's decision.
+**This is a guide, not a law.** It exists so that projects feel the same and good ideas are not lost. If a point does not suit a project, leave it out and say why. Section D is the exception: it keeps game data from being published.
 
-The skeleton made by `scaffold.py` follows it. These are the requirements every project's `build.py` should meet. Each has a number, so that a project can say which ones it meets and which it leaves out on purpose. How to write the code is in [build-py.md](build-py.md).
+Points are numbered so that a project can name the ones it follows or leaves out. How to write the code is in [build-py.md](build-py.md).
+
+## Two sizes
+
+| | Lite | Full |
+| --- | --- | --- |
+| For | Small projects, such as a site built by npm or Bun | Recomps, native programs, several platforms, releases |
+| File | `assets/optional/build-lite/build.py`, copied and edited | Made by `scaffold.py` |
+| Has | Menu, categories, chains. It calls the project's own scripts | Also `build-for.json`, legal check, packages, web server, release notes |
+
+Even a small project gains from it: nobody has to remember whether it uses npm or Bun, or what its scripts are called. Move to the full one when the project needs native builds, packages or releases. Both use the same table, so its entries are copied over with the `script()` helper.
 
 **The idea:** every command belongs to one of six categories, the same in every project. What changes between projects is only the list inside each category.
 
@@ -103,7 +113,7 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 **G1. Python standard library only**, on Windows, Linux and macOS.
 
-**G2. Common parts are the same in every project**: finding tools, addresses, server, processes, menu, release notes. What belongs to one project is kept apart. *(open: how to share them)*
+**G2. One file.** `build.py` holds everything, in titled sections, with the commands near the end. Parts common to many projects are improved in the skeleton first, then brought to the others when useful.
 
 **G3. Tools are found by `build.py`**, including the right Java, without changing the machine's settings.
 

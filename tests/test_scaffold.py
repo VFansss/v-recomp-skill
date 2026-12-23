@@ -1,5 +1,6 @@
 """End-to-end test: scaffold a project, then build, test and package it like a user would."""
 
+import importlib.util
 import platform
 import shutil
 import subprocess
@@ -62,6 +63,31 @@ class ScaffoldTests(unittest.TestCase):
         self.assertEqual(self.scaffold("--skip-existing").returncode, 0)
         self.assertEqual(readme.read_text(encoding="utf-8"), "mine")
         self.assertTrue((self.dest / "build.py").is_file())
+
+
+class LiteBuildTests(unittest.TestCase):
+    LITE = ROOT / "skills" / "v-recomp" / "assets" / "optional" / "build-lite" / "build.py"
+
+    def test_menu_and_errors(self) -> None:
+        menu = subprocess.run([sys.executable, str(self.LITE)], input="99\nq\n", capture_output=True, text=True)
+        self.assertEqual(menu.returncode, 0, menu.stderr)
+        self.assertIn("build.py chain check-all", menu.stdout)
+        self.assertEqual(py(self.LITE, "check").returncode, 2, "a category alone does nothing")
+        self.assertEqual(py(self.LITE, "check", "nope").returncode, 1)
+
+    def test_chain_stops_and_its_steps_exist(self) -> None:
+        spec = importlib.util.spec_from_file_location("lite", self.LITE)
+        lite = sys.modules["lite"] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(lite)
+        names = {f"{category} {c.name}" for category, commands in lite.COMMANDS.items() for c in commands}
+        for command in lite.COMMANDS["chain"]:
+            self.assertLessEqual(set(command.chain), names)
+        done = []
+        steps = [lite.Command("a", "", lambda _: done.append("a") or 0), lite.Command("b", "", lite.script("git nope")),
+                 lite.Command("c", "", lambda _: done.append("c") or 0)]
+        lite.COMMANDS = {"check": steps, "chain": [lite.Command("all", "", chain=("check a", "check b", "check c"))]}
+        self.assertNotEqual(lite.main(["chain", "all"]), 0)
+        self.assertEqual(done, ["a"])
 
 
 class SkillFileTests(unittest.TestCase):

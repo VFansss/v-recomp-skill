@@ -58,4 +58,4 @@ Every new command goes into `BUILDING.md` in the same commit.
 - Before publishing, start the packaged program from an empty folder elsewhere: it finds files it used only by luck.
 - Tests in Python or Node must say which binary they run, or an old one passes for the new code.
 
-When `build.py` outgrows about a thousand lines, move groups of commands into modules under `tools/` and keep it as the entry point.
+Keep it in one file. When it grows, first remove what nobody uses.

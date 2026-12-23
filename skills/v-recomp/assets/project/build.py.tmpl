@@ -49,7 +49,7 @@ class ToolError(RuntimeError):
 
 # ---- tools & processes ---------------------------------------------------------------------
 
-TOOL_HINT = "run 'build.py install tools'"
+TOOL_HINT = "run 'build.py install tools', or install it yourself"
 
 
 def tool(name: str) -> str:
@@ -76,6 +76,15 @@ def run(cmd: Sequence[str], *, cwd: Path = ROOT, env: dict[str, str] | None = No
     code = subprocess.run(list(cmd), cwd=cwd, env=env).returncode
     if code != 0:
         raise ToolError(f"failed (exit {code}): {' '.join(cmd)}")
+
+
+def script(line: str) -> Callable[[argparse.Namespace], int]:
+    """A command that runs one program, for example script("npm run build")."""
+    def func(_args: argparse.Namespace) -> int:
+        program, *rest = line.split()
+        run([tool(program), *rest])
+        return 0
+    return func
 
 
 # ---- version & release notes ---------------------------------------------------------------
@@ -214,7 +223,7 @@ def cmd_package(args: argparse.Namespace) -> int:
     return 0
 
 
-# ---- verify --------------------------------------------------------------------------------
+# ---- check ---------------------------------------------------------------------------------
 
 def cmd_legal(args: argparse.Namespace) -> int:
     return publish_check.main(args.paths)

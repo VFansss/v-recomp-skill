@@ -97,7 +97,7 @@ To bring a project in line, compare it with this skill and report the difference
 | Checking pictures, sound, browser or phone without a person; a program that hangs; flaky or non-deterministic tests; measuring speed | [testing.md](references/testing.md) |
 | Shell traps on Windows, several agents or worktrees, large merges, collecting lessons from sessions | [working-with-agents.md](references/working-with-agents.md) |
 
-`assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method, and the Blender script that rebuilds 3D formats from a GLB.
+`assets/optional/` holds files to copy when needed: a small `build.py` for simple projects, release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method, and the Blender script that rebuilds 3D formats from a GLB.
 
 ## Keeping this skill current
 
