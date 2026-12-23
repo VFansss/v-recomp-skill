@@ -29,6 +29,8 @@ An agent cannot see the window or hear the sound, so every project needs ways to
 - For anything that starts a game, use three separate starting points: no data, data already imported, data included in the build. Check also that a second Play does not start a second runtime.
 - Public and AOT builds are different programs. Test the front end with the interpreter-only build; the AOT path needs its own run.
 
+- **Know which graphics path ran.** Over Remote Desktop, or in a virtual machine, Windows may offer only OpenGL 1.1. The game then silently uses its software renderer, and a green start says nothing about what players see. Print the renderer in use, and try the package on a computer with a graphics card.
+
 ## Finding the cause of a hang
 
 Mostly learned from others' PSP ports (see [psp-bring-up.md](knowledge/psp-bring-up.md)); it applies to any program that runs code you did not write.

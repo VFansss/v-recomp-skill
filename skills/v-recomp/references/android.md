@@ -43,7 +43,7 @@ SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
 
 **Installing the SDK without Android Studio.** Unzip `commandlinetools-*_latest.zip` into `<sdk>/cmdline-tools/latest/`; no administrator rights needed. With `sdkmanager` 23 or later package names use `/` (`platforms/android-36`): the old `;` form **installs nothing and still reports success**, so look inside the SDK folder afterwards. Once licenses are accepted, the Gradle plugin downloads missing NDK, CMake and platform by itself, on CI too.
 
-**Cost, measured on smashset-forever:** SDK, NDK, emulator and one image take about 7 GB. A first build takes 4–10 minutes per ABI, a changed C++ file 25–45 seconds. Each ABI and each of debug and release has its own cache, so switching means a full rebuild.
+**Cost, measured on smashset-forever:** SDK, NDK, emulator and one image take about 7 GB. A first build takes 4–10 minutes per ABI, a changed C++ file 25–45 seconds. Each ABI and each of debug and release has its own cache, so switching means a full rebuild. These caches are never cleaned: in hell2k `android/app/.cxx` and `android/app/build` had grown to 5.5 GB, and were 0.2 GB after one clean build. Both can be deleted at any time.
 
 **Emulator on Windows** needs the *Windows Hypervisor Platform* feature, which takes administrator rights and a restart. Check without them: `Get-CimInstance Win32_OptionalFeature | ? Name -eq HypervisorPlatform` (`InstallState` 2 means off). Ask the owner on the first day, or plan on a real phone. On a small disk set `disk.dataPartition.size=2G` in the emulator's `config.ini`.
 
@@ -91,6 +91,11 @@ SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
 - Game data and saves go in **separate folders** of private app storage, with saves flushed whenever the app goes to the background.
 - **Exclude game data from Android backup**, in both `backup_rules.xml` (Android 10 and 11) and `data_extraction_rules.xml` (12 and later). Cloud backup has a 25 MB limit per app: one disc image exceeds it, and then **the saves are not backed up either**.
 - Exclude debug saves too.
+- **Let players reach their saves from any file manager** with a `DocumentsProvider`: the save folder appears in Android's file picker, beside Downloads. It takes about 200 lines of Java and a manifest entry, with no library and no permission to ask for. Example: hell2k's `SaveDocumentsProvider.java` and `SavePaths.java`. *Compiled and unit-tested; not yet confirmed on a phone (2026-12-24).*
+  - Show only the saves, never the game files.
+  - The document IDs come from other apps: follow `..` and links, then refuse whatever is outside the save folder. Keep that check in a class without Android code and test it on a plain JDK.
+  - Require `android.permission.MANAGE_DOCUMENTS`, and build the authority from the application ID, or the debug app cannot be installed next to the public one.
+  - Copying a file over one with the same name creates `SAVE (1).BIN`, which the game ignores. Tell players to delete the old one first, with the game closed.
 
 ## Signing
 
