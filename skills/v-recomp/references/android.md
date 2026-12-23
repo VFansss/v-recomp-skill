@@ -97,9 +97,12 @@ SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
 All public APKs must be signed with the same release key, or users cannot update without uninstalling and losing saves. Never publish a debug-signed APK as a release: CI machines generate a new debug key, and the `.debug` ID makes it a different app from the future release.
 
 - The keystore never enters git. The owner keeps an offline backup; losing it cannot be undone.
-- Gradle reads four values from Gradle properties or environment variables, prefixed with the project name: keystore path, store password, key alias, key password.
+- Gradle reads four values from environment variables prefixed with the project name: keystore path, store password, key alias, key password.
+- **To sign on the owner's computer**, `build android-release` reads them from `~/.<project>-signing/signing.properties`, beside the key, and passes them to Gradle as environment variables, only for that build. hell2k's `signing_values()` does it. The owner can then try the real APK before the release: it has the same key as the one from CI, so either can update the other, but the files are not identical byte for byte. Players still get the one from CI.
+- Where not to put them: `android/gradle.properties` is in git; `~/.gradle/gradle.properties` is read by every Gradle project of that user, including downloaded ones; a command line is visible to other programs. Error messages name the missing value and never print one.
+- Without the file and the variables the APK is built anyway, with `-unsigned` in its name.
 - CI gets them from repository secrets, with the keystore as base64. Decode to the runner's temporary folder and delete it afterwards, even if the build fails.
-- Missing secrets fail the release job. Packaging refuses unsigned APKs.
+- Missing secrets fail the release job. The release job refuses unsigned APKs.
 - Upload a secret without printing it and without a final new line, which would corrupt it: `printf %s "$PW" | gh secret set NAME --repo <owner>/<repo>`, and `tr -d '\r\n' < key.b64 | gh secret set NAME ...` for the keystore. Secrets cannot be read back.
 
 The owner creates the key and sets the secrets. Do not ask for passwords in chat. Set this up **before the first public APK**: changing key later costs users their saves.
