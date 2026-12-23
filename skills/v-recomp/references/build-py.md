@@ -19,7 +19,7 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 
 | Category | In template | Add when needed |
 | --- | --- | --- |
-| `build` | `desktop`, `desktop-debug`, `package`; chain `release` | `web`, `android`, `code` (generated code into `work/generated/`), the project's variants |
+| `build` | `desktop`, `desktop-debug`, `package`; chains `for-testing`, `for-release` from `config/build-for.json` | `web`, `android`, `code` (generated code into `work/generated/`), the project's variants |
 | `run` | `desktop`, `web` (out of the menu until there is a web target); chain `build-desktop` | `dev` (live reload), `relay`; chain `build-web` |
 | `install` | `tools` | `frameworks` (fetch pinned ones, apply `patches/`, build host tools), `game` (unpack the player's copy into `work/`) |
 | `verify` | `legal`, `python`, `cpp`; chain `all` | `server`, `browser` |

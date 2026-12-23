@@ -5,6 +5,7 @@ import io
 import re
 import shlex
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -18,16 +19,52 @@ import build  # noqa: E402
 class BuildCliTests(unittest.TestCase):
     def test_commands_are_ordered_and_chains_use_existing_ones(self) -> None:
         parser = build.build_parser()
-        for category, commands in build.COMMANDS.items():
+        for category, commands in build.all_commands().items():
             chains = [bool(c.chain) for c in commands]
             self.assertEqual(chains, sorted(chains), f"{category}: chains go last")
             self.assertLess(sum(c.menu for c in commands), 10, f"{category}: two-digit numbers end at 9")
             for command in commands:
                 self.assertNotEqual(bool(command.func), bool(command.chain), command.name)
-                if command.chain:
-                    self.assertRegex(command.label, r"^\(.+\) ", "say in parentheses what the chain includes")
                 for step in command.chain:
                     parser.parse_args(step.split())
+
+    def test_labels_name_the_other_categories(self) -> None:
+        labels = {f"{category} {c.name}": build.full_label(category, c)
+                  for category, commands in build.all_commands().items() for c in commands}
+        self.assertTrue(labels["run build-desktop"].startswith("(BUILD +) "))
+        self.assertTrue(labels["verify all"].startswith("(BUILD +) "), "through 'verify cpp'")
+        self.assertFalse(labels["build desktop"].startswith("("))
+
+    def test_build_groups_keep_private_and_public_apart(self) -> None:
+        builds = [build.Command("web", "", print), build.Command("web-private", "", print, private=True)]
+        made = build.group_commands({"release": ["web"], "private": ["web-private"], "testing": []}, builds)
+        self.assertEqual({c.name: c.chain for c in made}, {
+            "for-release": ("verify all", "build web"), "for-private": ("build web-private",)})
+        for wrong in ({"release": ["web-private"]}, {"testing": ["web-private"]}, {"private": ["web"]},
+                      {"testing": ["typo"]}):
+            with self.subTest(wrong), self.assertRaises(build.ToolError):
+                build.group_commands(wrong, builds)
+
+    def test_local_file_changes_only_testing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "build-for.local.json"
+            self.assertEqual(build.read_groups(path, ["testing"]), {})
+            for text in ('{"release": ["web"]}', "[]", '{"testing": "web"}', "{"):
+                path.write_text(text, encoding="utf-8")
+                with self.subTest(text), self.assertRaises(build.ToolError):
+                    build.read_groups(path, ["testing"])
+
+    def test_chain_reports_what_this_system_cannot_build(self) -> None:
+        other = build.Command("other", "", print, systems=("elsewhere",))
+        here = build.Command("here", "", print)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(build, "main", return_value=0) as steps, \
+                mock.patch.object(build, "find_command", side_effect=lambda s: other if "other" in s else here):
+            self.assertEqual(build.run_chain(["build other", "build here"]), 0)
+            self.assertIn("SKIPPED build other", out.getvalue())
+            with self.assertRaises(build.ToolError):
+                build.run_chain(["build other"])
+        self.assertEqual(steps.call_count, 1)
 
     def test_menu_dispatches_and_quits(self) -> None:
         answers = iter(["nope", "1", "19", "11", "q"])
@@ -39,7 +76,7 @@ class BuildCliTests(unittest.TestCase):
     def test_chain_stops_at_the_first_failure(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), \
                 mock.patch.object(build, "main", side_effect=[0, 3]) as steps:
-            self.assertEqual(build.run_chain(["a b", "c d", "e f"]), 3)
+            self.assertEqual(build.run_chain(["verify legal", "verify python", "verify cpp"]), 3)
         self.assertEqual(steps.call_count, 2)
 
     def test_a_category_alone_is_not_a_success(self) -> None:
@@ -90,7 +127,7 @@ class BuildCliTests(unittest.TestCase):
 
     def test_building_guide_covers_every_command(self) -> None:
         guide = (ROOT / "BUILDING.md").read_text(encoding="utf-8")
-        for category, commands in build.COMMANDS.items():
+        for category, commands in build.all_commands().items():
             for command in commands:
                 self.assertRegex(guide, rf"build\.py {category} {command.name}[ `]", "document it in BUILDING.md")
         self.assertIn("(BUILDING.md)", (ROOT / "README.md").read_text(encoding="utf-8"))

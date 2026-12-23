@@ -50,10 +50,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
-      - name: Build and test
-        run: python build.py verify all
-      - name: Package (includes the legal check on its contents)
-        run: python build.py build package
+      - name: Checks, then the release builds (includes the legal check on their contents)
+        run: python build.py build for-release
       - uses: actions/upload-artifact@v7
         with:
           name: package-${{ runner.os }}

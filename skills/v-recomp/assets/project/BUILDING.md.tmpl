@@ -18,7 +18,10 @@ Everything goes through `build.py`: run it without arguments for a menu, or as `
 | `py build.py build desktop` | Release build for this computer, in `build/native/` |
 | `py build.py build desktop-debug` | The same for debugging, in `build/native-debug/` |
 | `py build.py build package` | Checked zip of the desktop build, in `dist/` |
-| `py build.py build release` | `verify all`, then `build package` |
+| `py build.py build for-testing` | The builds under `testing` in `config/build-for.json` |
+| `py build.py build for-release` | `verify all`, then the builds under `release` |
+
+`config/build-for.json` lists which builds go together. To test something else on your computer only, write your own `testing` list in `config/build-for.local.json`, which git ignores.
 
 ### Run
 

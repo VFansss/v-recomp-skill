@@ -38,7 +38,17 @@ The skeleton made by `scaffold.py` follows it. These are the requirements every 
 
 **B3. Different variants never share a folder or a file name.** Public, with generated code, and private with game data are three places. The name also says the processor type when it matters.
 
-**B4. Names match across categories.** What `build web` produces is what `run web` starts.
+**B4. Builds that go together are listed in `config/build-for.json`**, and each list becomes a chain with the same name:
+
+| List | Command | Who changes it |
+| --- | --- | --- |
+| `testing` | `build for-testing` | Anyone, any time. `config/build-for.local.json`, ignored by git, replaces it on one computer |
+| `release` | `build for-release`, which runs `verify all` first | A pull request: the release workflow uses it too |
+| `private` | `build for-private` | A pull request. Never used by a workflow |
+
+An empty or missing list has no command. A single build, such as the site, needs no list. The file only says **which** builds: how each is made, and whether it is private, is in the code. `build.py` refuses a private build in a public list, so a mistake in the file cannot publish game data. Builds this system cannot make are skipped and named at the end.
+
+**B5. Names match across categories.** What `build web` produces is what `run web` starts.
 
 ## C. Honesty
 
@@ -80,7 +90,7 @@ The skeleton made by `scaffold.py` follows it. These are the requirements every 
 
 **F2. A number starts the command, with no further questions.** The first digit is the category (1 build, 2 run, 3 install, 4 verify, 5 project), so adding a build does not change the numbers of the others. At most nine per category. Numbers are for the menu only: scripts and pipelines use names.
 
-**F3. Each entry shows its command**, so the menu teaches the command line. If it also does other steps, the label starts with them in parentheses: `(Build +) start`, `(Verify all + build +) checked zip`.
+**F3. Each entry shows its command**, so the menu teaches the command line. If a command also goes through **other categories**, its label starts with their names in capitals: `(BUILD +) C++ tests`, `(VERIFY +) Release builds`. `build.py` works this out from the steps, so it cannot be wrong.
 
 **F4. The public version is always in the menu.** Obvious, and it has been forgotten.
 
