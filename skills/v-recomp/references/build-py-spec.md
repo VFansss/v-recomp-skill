@@ -52,11 +52,11 @@ Each step writes a mark when it finishes. The mark holds what the result depends
 
 ## B. Platforms and variants
 
-**B1. Command names are smart, expressive and useful.** That is the requirement; the names in this document are good defaults, not carved in stone. Someone who reads a name should know what comes out. The defaults for platforms are `windows`, `linux`, `macos`, `web`, `android`.
+**B1. Command names are smart, expressive and useful.** That is the requirement; the names in this document are good defaults, not carved in stone. Someone who reads a name should know what comes out. The defaults for platforms are `windows`, `linux`, `macos`, `web`, `android-debug`, `android-release`.
 
 In a cross-platform project every system has commands that work and read well. The system used for development may come first and have more of them: extra variants, shortcuts, a richer `testing` list. Asking for a build this system cannot make gives an error that says so.
 
-**B2. Variants belong to the project.** One has a build with generated code, another a single-file page, another none. A variant is one more entry in the table, with its own name (`web`, `web-aot`, `web-single`). The plain name is always the public version. The presence of some file on the disk never changes what is built.
+**B2. Variants belong to the project.** One has a build with generated code, another a single-file page, another none. A variant is one more entry in the table, with its own name (`web`, `web-aot`, `web-single`). The plain name is always the public version. **Android is the exception: `android-debug` and `android-release`, with no plain `android`.** They are Android's own words (Gradle makes `app-debug.apk` and `app-release.apk`), and both are used often: the first is signed with a test key and goes on the developer's phone, the second is signed with the real key and goes to players. In the file name only `debug` is written (B6). The presence of some file on the disk never changes what is built.
 
 **A private build is the public one plus the game**, whenever the public one is fast enough. The owner then tests the same engine that players get, instead of a second one with its own bugs, and compiling takes minutes. hell2k's private builds first contained the game's translated code too, for speed: about an hour to compile, and no longer needed once the JIT existed. Measure before dropping it, and keep the old way as one `internal` command if it may still be useful.
 

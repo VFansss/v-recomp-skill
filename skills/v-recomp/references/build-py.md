@@ -19,7 +19,7 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 
 | Category | In template | Add when needed |
 | --- | --- | --- |
-| `build` | `windows`, `linux`, `macos`, which also make the package, and each with `-debug` | `web`, `android`, the project's variants |
+| `build` | `windows`, `linux`, `macos`, which also make the package, and each with `-debug` | `web`, `android-debug`, `android-release`, the project's variants |
 | `run` | `windows`, `linux`, `macos`, `web` (remove it when there is no web target) | `dev` (live reload), `relay` |
 | `install` | `tools` | Rarely anything: see below |
 | `check` | `legal`, `python`, `cpp` | `server`, `browser` |

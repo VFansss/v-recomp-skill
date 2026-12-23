@@ -32,9 +32,9 @@ Kotlin or Java is a project choice: smashset-forever uses the first, hell2k the 
 - Minimum Android 10 (API 29) in both projects.
 - Gradle needs its own JDK (21 today). `build.py` looks for it, so the system `JAVA_HOME` can point elsewhere, for example to the newer one Ghidra wants.
 - `versionName` and `versionCode` come from `VERSION` (`major * 10000 + minor * 100 + patch`). Minor and patch must stay below 100.
-- Debug builds use the `.debug` application ID, so they install next to the public app.
+- Two commands, `build android-debug` and `build android-release`. Debug builds use the `.debug` application ID, so they install next to the public app.
 - Iterate with one ABI: `arm64-v8a` for phones, `x86_64` for the emulator. Put the ABI in the APK name, so an emulator build is not sent to a phone by mistake.
-- Publish a universal APK, or `arm64-v8a` alone when the project depends on an ARM64 JIT. Say which in the release notes.
+- Publish a universal APK, or `arm64-v8a` alone when the project depends on an ARM64 JIT. Say which in the release notes. An APK holds native code only for the processors it was built for: "Android" alone does not mean it runs on all of them. Nearly all phones are ARM64; `x86_64` serves the emulator and a few Chromebooks.
 - Keep native libraries uncompressed (`useLegacyPackaging = false`), needed by devices with 16 KB memory pages.
 - Run lint in release builds and let errors stop them.
 
