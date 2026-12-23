@@ -10,6 +10,7 @@ Same C++ core and SDL3 as desktop, built by Gradle through the root `CMakeLists.
 - [Touch controls](#touch-controls)
 - [Files, saves and backup](#files-saves-and-backup)
 - [Signing](#signing)
+- [Before the first public APK](#before-the-first-public-apk)
 - [Traps](#traps)
 
 ## Which project to follow
@@ -80,6 +81,21 @@ All public APKs must be signed with the same release key, or users cannot update
 The owner creates the key and sets the secrets. Do not ask for passwords in chat. Set this up **before the first public APK**: changing key later costs users their saves.
 
 Before upload, run `build.py publish-check <apk>`.
+
+## Before the first public APK
+
+Do not publish until every line is checked. hell2k reached its 1.0.0 preparation with the first four wrong, and nothing looked broken.
+
+- [ ] The release workflow runs `assembleRelease`, never `assembleDebug`, and has been run by hand at least once **through to the APK**.
+- [ ] The APK is signed with the owner's key: `apksigner verify --print-certs` shows its certificate, not "Android Debug". Its application ID has no `.debug`.
+- [ ] Game data is excluded in both backup files, and a test compares the excluded names with the folders used in the code.
+- [ ] `*.jks` and `*.keystore` are in `.gitignore`.
+- [ ] The keystore and passwords have an offline backup.
+- [ ] A tag without signing secrets fails. A manual run may build an unsigned APK for inspection.
+- [ ] Licenses are inside the APK, and `publish-check` passes on it.
+- [ ] Installed on a real phone, then **updated** with a newer build signed with the same key: saves are still there.
+
+In an existing project, check these first when asked to review Android.
 
 ## Traps
 

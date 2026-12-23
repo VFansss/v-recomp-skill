@@ -88,7 +88,7 @@ To bring a project in line, compare it with this skill and report the difference
 | GitHub rulesets, secret blocking, what agents must not bypass | [github-protection.md](references/github-protection.md) |
 | Browser build, storage, threads | [web.md](references/web.md) |
 | Optional ready-made web portal: structure, style, how to reuse it | [web-portal.md](references/web-portal.md) |
-| APK, signing, launcher, lifecycle | [android.md](references/android.md) |
+| APK, signing, launcher, backup, checklist before the first public APK | [android.md](references/android.md) |
 | Linux and macOS (placeholder) | [linux-macos.md](references/linux-macos.md) |
 | Relay server, Worker, save sync | [worker.md](references/worker.md) |
 
