@@ -1,43 +1,96 @@
 # Android
 
-Same C++ core and SDL3 as desktop, built by Gradle through the root `CMakeLists.txt`. Buildable from the command line, without Android Studio.
+*Last reviewed: 2026-12-23.*
+
+Same C++ core and SDL3 as desktop, built by Gradle through the root `CMakeLists.txt`. Everything works from the command line, without Android Studio.
+
+- [Which project to follow](#which-project-to-follow)
+- [Setup](#setup)
+- [Launcher and app behaviour](#launcher-and-app-behaviour)
+- [Touch controls](#touch-controls)
+- [Files, saves and backup](#files-saves-and-backup)
+- [Signing](#signing)
+- [Traps](#traps)
+
+## Which project to follow
+
+Each project is ahead in a different area. Check their current code before copying: versions below age quickly.
+
+| Topic | Follow | Where |
+| --- | --- | --- |
+| Gradle, signing, CI, APK names, toolchain guide | [smashset-forever](https://github.com/VFansss/smashset-forever) | `android/README.md`, `android/app/build.gradle.kts`, `.github/actions/setup-android/`, Android functions in `build.py` |
+| Backup rules, translations, code shrinking | smashset-forever | `android/app/src/main/res/`, `proguard-rules.pro` |
+| Launcher, settings, save summary, matching the web theme | [hell2k](https://github.com/VFansss/hell2k) | `LauncherActivity.java`, `PortalPalette.java` |
+| Console touch controls, screens drawn over the game, device sync | hell2k | `TouchOverlayView.java`, `GameActivity.java`, `MemoryCardView.java` |
+
+Kotlin or Java is a project choice: smashset-forever uses the first, hell2k the second.
 
 ## Setup
 
-- Commit the Gradle wrapper. Pin NDK, CMake, compile SDK and SDL version, and take SDL's Java files from exactly the same SDL release as the native library.
-- `versionName` and `versionCode` come from `VERSION`.
-- Iterate with one ABI (`arm64-v8a` for phones, `x86_64` for the emulator).
-- `build.py` finds the SDK and a compatible JDK.
+- Commit the Gradle wrapper. Pin NDK, CMake, compile SDK and SDL, and take SDL's Java files from exactly the same SDL release as the native library.
+- Minimum Android 10 (API 29) in both projects.
+- Gradle needs its own JDK (21 today). `build.py` looks for it, so the system `JAVA_HOME` can point elsewhere, for example to the newer one Ghidra wants.
+- `versionName` and `versionCode` come from `VERSION` (`major * 10000 + minor * 100 + patch`). Minor and patch must stay below 100.
+- Debug builds use the `.debug` application ID, so they install next to the public app.
+- Iterate with one ABI: `arm64-v8a` for phones, `x86_64` for the emulator. Put the ABI in the APK name, so an emulator build is not sent to a phone by mistake.
+- Publish a universal APK, or `arm64-v8a` alone when the project depends on an ARM64 JIT. Say which in the release notes.
+- Keep native libraries uncompressed (`useLegacyPackaging = false`), needed by devices with 16 KB memory pages.
+- Run lint in release builds and let errors stop them.
 
-SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
+SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android. With SDL linked statically, override `getLibraries()` to return only `main`.
+
+**Files generated during the build**, such as licenses or shared settings to include in the APK, are added with `androidComponents.onVariants { variant.sources.assets?.addGeneratedSourceDirectory(...) }`. Passing a Gradle provider to `assets.srcDir(...)` fails with Android Gradle Plugin 9.
+
+## Launcher and app behaviour
+
+1. **First run**: say that the player's own copy is needed, open the system file picker, validate, copy into app storage. No storage permission.
+2. **Later runs** go straight to the game.
+3. **Leaving the game** opens the launcher: Play, change file, settings, saves.
+
+- Import into a temporary file or folder and swap it in only after validation, so a wrong file never breaks a working installation. Copy off the main thread and show progress.
+- If the game data has disappeared, return to the launcher instead of starting without it.
+- Restart the game process or session after importing another copy or a save.
+- The launcher uses the web portal's colours and wording, and settings with the same groups, when the project has a portal.
+- Saves can be managed before the game data is imported.
+- Give switches explicit graphics and sizes: the system ones were almost invisible in hell2k at 120% text size. Test with large text and dark mode.
+
+## Touch controls
+
+- Hide them while a gamepad or keyboard is used, bring them back on the next touch.
+- On wide screens put them in the empty bands beside the picture. Avoid the screen edges used by system gestures.
+- Opening the menu or going back needs a short hold with visible progress (about half a second), so a swipe never triggers it.
+- Share one control map with the web build (`config/controls.json`). hell2k changes the visible buttons with the part of the game being played: always keep a way out, such as the cancel button.
+- A gamepad behaves as it does on desktop and web.
+
+## Files, saves and backup
+
+- Game data and saves go in **separate folders** of private app storage, with saves flushed whenever the app goes to the background.
+- **Exclude game data from Android backup**, in both `backup_rules.xml` (Android 10 and 11) and `data_extraction_rules.xml` (12 and later). Cloud backup has a 25 MB limit per app: one disc image exceeds it, and then **the saves are not backed up either**.
+- Exclude debug saves too.
+
+## Signing
+
+All public APKs must be signed with the same release key, or users cannot update without uninstalling and losing saves. Never publish a debug-signed APK as a release: CI machines generate a new debug key, and the `.debug` ID makes it a different app from the future release.
+
+- The keystore never enters git. The owner keeps an offline backup; losing it cannot be undone.
+- Gradle reads four values from Gradle properties or environment variables, prefixed with the project name: keystore path, store password, key alias, key password.
+- CI gets them from repository secrets, with the keystore as base64. Decode to the runner's temporary folder and delete it afterwards, even if the build fails.
+- Missing secrets fail the release job. Packaging refuses unsigned APKs.
+
+The owner creates the key and sets the secrets. Do not ask for passwords in chat. Set this up **before the first public APK**: changing key later costs users their saves.
+
+Before upload, run `build.py publish-check <apk>`.
 
 ## Traps
 
 | Symptom | Cause and fix |
 | --- | --- |
+| "You cannot add Provider instances to the Android SourceSet API" | See generated files under [Setup](#setup) |
 | Debug build runs at 1 FPS | Native code at `-O0`. Optimise the native part of debug builds too |
+| Release crashes, debug works | Code shrinking removed Java methods that SDL calls from C++. Use SDL's own ProGuard rules |
+| App shows an old version after a bump | Gradle's configuration cache did not track the version file. Read it with `providers.fileContents` |
 | Crash after closing a screen opened over the game | A second activity destroyed the SDL surface and GL context. Draw overlays inside the game activity |
+| Overlay ignores keyboard or gamepad | SDL keeps the focus. Take it from the SDL surface while the overlay is open, then give it back |
 | Crash on Back or Cancel | Network call on the main thread. Closing a socket also counts |
 | Stutter on 90/120 Hz screens | Frame limiter and vsync both waiting. Use one |
 | Slow after a fresh checkout | Local generated code missing, so it fell back to the interpreter |
-
-## App behaviour
-
-- First run: explain that the player's own copy is needed, open the system file picker, validate, copy to app storage. No broad storage permission.
-- Later runs go straight to the game, with a way back to change the file and settings.
-- Flush saves when the app goes to the background.
-- Touch controls hide while a gamepad is in use, share the mapping in `config/`, and avoid screen edges used by system gestures.
-- Exclude the game file from Android backup.
-- Test with large font scaling and with system dark mode.
-
-## Signing
-
-All public APKs must be signed with the same release key, or users cannot update without uninstalling and losing saves. Never publish a debug-signed APK as a release: CI machines generate a new debug key.
-
-- The keystore never enters git. The owner keeps an offline backup; losing it cannot be undone.
-- CI reads it from repository secrets: base64 keystore, store password, alias, key password. Decode to the runner's temporary folder and delete it afterwards.
-- Missing secrets fail the release job.
-
-The owner creates the key and sets the secrets. Do not ask for passwords in chat.
-
-Before upload, run `build.py publish-check <apk>`. Reference implementation: smashset-forever's `android/` and `release.yml`.
