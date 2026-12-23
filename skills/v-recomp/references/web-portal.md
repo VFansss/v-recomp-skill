@@ -77,6 +77,7 @@ Work in this order: base page with an empty theme, start the game, saves, option
 
 Then search the copied files for `hell2k`, `wtf`, `psp`, `ULUS` and `BH2000`. Names hidden in code matter more than those on the page:
 
+- **`donationUrl` in `config/web-portal.json` pays hell2k's author.** Put the project's own link, or leave it empty to hide the line.
 - **`memory_card.js` points to hell2k's own relay server.** Deploy the project's server and change the address, or turn sync off.
 - Its encryption labels (`hell2k-mc-...`) must be unique for each game, and the same in the web and native versions.
 - Storage names: see the next section.

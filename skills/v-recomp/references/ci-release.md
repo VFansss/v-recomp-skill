@@ -161,6 +161,8 @@ A repository without these looks abandoned and is hard to find. Complete them be
 | Topics | `recomp`, `recompilation`, `preservation`, the original platform (`psp`), the technologies used (`sdl3`, `wasm`, `android`) |
 | Social preview | `media/social-preview.png`, 1280×640, under 1 MB, original artwork |
 
+**Donations, if the owner wants them:** `.github/FUNDING.yml` with `custom: ["<link>"]`, plus the *Sponsorships* box in the repository settings: without it the file does nothing. The button appears once the file is on `master`. Say in the README, and next to the link on the site, that donations fund the project's own code only, give no game content in return, and have no connection with the game's rights holders.
+
 The first three can be set from the terminal, after the owner agrees with the text:
 
 ```
