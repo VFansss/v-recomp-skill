@@ -118,16 +118,16 @@ When builds get slow, add ccache and a dependency-source cache as in smashset-fo
       - name: Build
         run: python build.py build web
       - name: Legal check (no game data in the site)
-        run: python build.py check legal build/web/site
+        run: python build.py check legal dist/web
       - uses: actions/upload-artifact@v7
         if: github.ref == 'refs/heads/master'
         with:
           name: web-site
-          path: build/web/site
+          path: dist/web
           if-no-files-found: error
 ```
 
-Stage only the files to publish in `site/`; do not upload a whole build folder. In the repository settings, Pages must use "GitHub Actions" as its source; with the owner's agreement, `gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow` does it. On private repositories Pages needs a paid plan.
+`build web` puts only the files to publish in `dist/web/`; never upload a folder of `build/`. In a job that uploads packages, name the folder of the command (`dist/windows/*.zip`): with `dist/*/*.zip` the artifact keeps the subfolders. In the repository settings, Pages must use "GitHub Actions" as its source; with the owner's agreement, `gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow` does it. On private repositories Pages needs a paid plan.
 
 ## Versioning
 

@@ -17,7 +17,9 @@
 | `patches/` | Ordered changes to pinned frameworks (recomp only) |
 | `.references/` | Useful material that must not be committed. Gitignored |
 | `work/` | Files extracted or generated from the game. Gitignored, and safe to delete |
-| `build/`, `dist/` | Build output; finished packages. Gitignored |
+| `build/` | Unfinished pieces of the compiler. Gitignored |
+| `dist/<command>/` | Finished builds that can be published; only the last one of each command. Gitignored |
+| `private/<command>/` | Finished builds with game data or code made from it. **Never publish.** Gitignored |
 
 Create a folder when there is something to put in it.
 
@@ -25,7 +27,7 @@ Boundaries that are easy to blur:
 - **`config/` holds choices, not secrets.** Keys and tokens go in ignored `.env` files or GitHub Secrets. A setting used by one app only stays with that app, for example `server/config.json`.
 - **`media/` holds masters, `packaging/` holds what is derived from them.** The logo SVG is in `media/`; the `.ico` made from it is in `packaging/windows/`. Say in `media/README.md` how to regenerate them. smashset-forever's `tools/icons.py` makes PNG, ICO and ICNS from a simple SVG with the standard library alone; commit the results, so builds need no graphics tool.
 - **Some tools dictate a location.** Android icons and its manifest must be under `android/app/src/main/`. Do not fight the tool.
-- **`build/` is disposable.** Deleting it must never lose anything.
+- **`build/` is disposable.** Deleting it must never lose anything. Finished results are in `dist/` and `private/`, one folder per command: rules B7 to B10 of [build-py-spec.md](build-py-spec.md).
 
 ## `VERSION`
 

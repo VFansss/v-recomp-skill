@@ -33,7 +33,8 @@ if(MINGW)
 endif()
 
 install(TARGETS @@NAME@@ RUNTIME DESTINATION .)
-install(FILES LICENSE THIRD_PARTY_LICENSES.md README.md DESTINATION .)
+install(FILES THIRD_PARTY_LICENSES.md README.md DESTINATION .)
+install(FILES LICENSE DESTINATION . OPTIONAL)  # build.py makes no package without it
 
 if(@@PREFIX@@_BUILD_TESTS)
     enable_testing()

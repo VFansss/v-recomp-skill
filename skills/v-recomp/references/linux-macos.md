@@ -31,11 +31,11 @@
 **Both**
 - Publish `SHA256SUMS`, with the command to check it.
 - Saves are outside the package, so updating or removing it leaves them alone. Say so.
-- For the `.tar.gz`, state the oldest supported glibc. It is that of the machine that builds it.
+- For the `.tar.gz`, state the oldest supported glibc. It is that of the machine that builds it, so build on an old distribution to support more players. An AppImage has the same limit.
 - Recompiled code can need a larger stack than usual: Yakumo's launcher raises it to 64 MB.
 
 ## To be decided
 
-- Whether to follow the same formats, or prefer an AppImage.
+- Which formats after the first (`.tar.gz`, and the `.app` in a `.zip`): see B10 in [build-py-spec.md](build-py-spec.md). The template zips a plain program on macOS; a game for players needs a `.app`.
 - Notarization, which needs a paid Apple account, and Intel support.
 - Who tests, and on which machine.

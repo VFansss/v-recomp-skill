@@ -43,10 +43,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: Windows x64, os: windows-latest }
+          - { label: Windows x64, os: windows-latest, system: windows }
           # Built and tested in CI, not published by default. Enable when the owner asks.
-          # - { label: Linux x64, os: ubuntu-latest }
-          # - { label: macOS ARM64, os: macos-latest }
+          # - { label: Linux x64, os: ubuntu-latest, system: linux }
+          # - { label: macOS ARM64, os: macos-latest, system: macos }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
@@ -55,7 +55,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: package-${{ runner.os }}
-          path: dist/*.zip
+          path: |
+            dist/${{ matrix.system }}/*.zip
+            dist/${{ matrix.system }}/*.tar.gz
           if-no-files-found: error
 
   publish-release:

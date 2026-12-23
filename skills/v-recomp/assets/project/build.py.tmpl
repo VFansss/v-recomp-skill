@@ -22,14 +22,14 @@ import shutil
 import socket
 import subprocess
 import sys
-import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
 ROOT = Path(__file__).resolve().parent
-BUILD_DIR = ROOT / "build"
-DIST_DIR = ROOT / "dist"
+BUILD_DIR = ROOT / "build"  # unfinished pieces: deleting it only means compiling again
+DIST_DIR = ROOT / "dist"  # finished, can be published: one folder per build command
+PRIVATE_DIR = ROOT / "private"  # finished, with game data or code made from it: never published
 NAME = "@@NAME@@"
 SERVE_PORT = 8080
 SYSTEM = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}.get(platform.system(), "unknown")
@@ -186,43 +186,48 @@ def build_preset(preset: str, jobs: int = 0) -> Path:
     return BUILD_DIR / preset
 
 
-def native_program(preset: str = "native") -> Path:
-    return BUILD_DIR / preset / (f"{NAME}.exe" if os.name == "nt" else NAME)
+def output_dir(command: Command) -> Path:
+    """Where `build <command>` leaves its finished result."""
+    return (PRIVATE_DIR if command.private else DIST_DIR) / command.name
+
+
+def new_output(command: Command) -> Path:
+    """The same folder, emptied: it holds only the last build."""
+    folder = output_dir(command)
+    if folder.exists():
+        try:
+            shutil.rmtree(folder)
+        except PermissionError as exc:
+            raise ToolError(f"cannot replace {folder}: close the program that uses it ({exc})") from exc
+    folder.mkdir(parents=True)
+    return folder
+
+
+def package_name(system: str, machine: str, variant: str = "") -> str:
+    """The name players see: @@NAME@@-1.2.3-windows-x64. A variant is written only when it is not for them."""
+    return "-".join(filter(None, (NAME, project_version(), system, machine, variant)))
 
 
 def cmd_build_native(args: argparse.Namespace, preset: str = "native") -> int:
     """The release build also makes the package: it takes seconds, and shows at once if the program works only here."""
-    folder = build_preset(preset, args.jobs)
+    built = build_preset(preset, args.jobs)
+    output = new_output(args.entry)
+    folder = output / NAME
+    run([tool("cmake"), "--install", str(built), "--prefix", str(folder)])
+    if publish_check.main([str(folder)]) != 0:
+        raise ToolError(f"{folder} must not be published")
     if preset == "native":
         if (ROOT / "LICENSE").is_file():
-            package(folder)
+            # tar.gz on Linux, as people expect there. Both keep the permission to start the program.
+            kind = "gztar" if SYSTEM == "linux" else "zip"
+            archive = shutil.make_archive(str(output / package_name(SYSTEM, MACHINE)), kind, output, NAME)
+            print(f"[build.py] Packaged {archive}")
         elif os.environ.get("CI"):
             raise ToolError("LICENSE is missing: add it before packaging anything")
         else:
             print("[build.py] SKIPPED the package: add a LICENSE file first")
-    print(f"[build.py] Built {native_program(preset)}")
+    print(f"[build.py] Built {folder}")
     return 0
-
-
-def host_label() -> str:
-    return f"{SYSTEM}-{MACHINE}"
-
-
-def package(folder: Path) -> None:
-    """Install the native build into dist/, check it for game data, then zip it."""
-    label = f"{NAME}-{project_version()}-{host_label()}"
-    stage, archive = DIST_DIR / label, DIST_DIR / f"{label}.zip"
-    archive.unlink(missing_ok=True)  # a failure below must not leave an older zip that looks new
-    if stage.exists():
-        shutil.rmtree(stage)
-    run([tool("cmake"), "--install", str(folder), "--prefix", str(stage)])
-    if publish_check.main([str(stage)]) != 0:
-        raise ToolError(f"{stage} must not be published")
-    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
-        for path in sorted(stage.rglob("*")):
-            if path.is_file():
-                z.write(path, path.relative_to(DIST_DIR))
-    print(f"[build.py] Packaged {archive}")
 
 
 # ---- check ---------------------------------------------------------------------------------
@@ -245,7 +250,7 @@ def cmd_cpp_tests(args: argparse.Namespace) -> int:
 # ---- run -----------------------------------------------------------------------------------
 
 def cmd_run_native(args: argparse.Namespace) -> int:
-    program = native_program()
+    program = DIST_DIR / SYSTEM / NAME / (f"{NAME}.exe" if os.name == "nt" else NAME)
     if not program.is_file():
         raise ToolError(f"no {SYSTEMS[SYSTEM]} build yet: use 'build.py chain build-run-{SYSTEM}'")
     made = datetime.datetime.fromtimestamp(program.stat().st_mtime)
@@ -383,7 +388,7 @@ def cmd_install_tools(_args: argparse.Namespace) -> int:
 
 
 def cmd_info(_args: argparse.Namespace) -> int:
-    print(f"[build.py] {NAME} {project_version()} on {host_label()}")
+    print(f"[build.py] {NAME} {project_version()} on {SYSTEM}-{MACHINE}")
     print(f"    {'python':<8} {platform.python_version()}")
     for name in ("git", "cmake", "ninja", "g++", "clang++", "emcc", "node", "bun"):
         print(f"    {name:<8} {tool_version(name)}")
@@ -402,7 +407,7 @@ def program_args(p: argparse.ArgumentParser) -> None:
 
 
 def web_options(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--dir", default=str(BUILD_DIR / "web"))
+    p.add_argument("--dir", default=str(DIST_DIR / "web"))
     p.add_argument("--port", type=int, default=SERVE_PORT)
     p.add_argument("--lan", action="store_true", help="Let other devices on the network connect")
 

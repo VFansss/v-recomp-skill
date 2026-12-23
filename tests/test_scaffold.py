@@ -39,11 +39,19 @@ class ScaffoldTests(unittest.TestCase):
 
         result = py("build.py", "build", SYSTEM, cwd=self.dest)
         self.assertIn("LICENSE", result.stdout + result.stderr)
-        self.assertFalse((self.dest / "dist").exists(), "no package without a LICENSE")
+        output = self.dest / "dist" / SYSTEM
+        self.assertEqual([p.name for p in output.iterdir()], ["test-game"], "no package without a LICENSE")
+        (output / "test-game-0.0.9-old.zip").write_text("old", encoding="utf-8")
         (self.dest / "LICENSE").write_text("test\n", encoding="utf-8")
         result = py("build.py", "build", SYSTEM, cwd=self.dest)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(list((self.dest / "dist").glob("test-game-0.1.0-*.zip"))), 1)
+        folder, package = sorted(output.iterdir())  # the older package is gone
+        self.assertEqual(folder.name, "test-game")
+        self.assertRegex(package.name, rf"^test-game-0\.1\.0-{SYSTEM}-\w+\.(zip|tar\.gz)$")
+        unpacked = self.dest / "work" / "unpacked"
+        shutil.unpack_archive(package, unpacked)
+        self.assertEqual([p.name for p in unpacked.iterdir()], ["test-game"])
+        self.assertTrue((unpacked / "test-game" / "LICENSE").is_file())
 
         self.assertEqual(py("build.py", "run", SYSTEM, cwd=self.dest).returncode, 0)
 

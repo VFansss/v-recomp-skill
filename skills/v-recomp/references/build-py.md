@@ -19,7 +19,7 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 
 | Category | In template | Add when needed |
 | --- | --- | --- |
-| `build` | `windows`, `linux`, `macos`, which also make the zip, and each with `-debug` | `web`, `android`, the project's variants |
+| `build` | `windows`, `linux`, `macos`, which also make the package, and each with `-debug` | `web`, `android`, the project's variants |
 | `run` | `windows`, `linux`, `macos`, `web` (remove it when there is no web target) | `dev` (live reload), `relay` |
 | `install` | `tools` | Rarely anything: see below |
 | `check` | `legal`, `python`, `cpp` | `server`, `browser` |
@@ -35,6 +35,8 @@ Fail clearly when a patch does not apply. Create patches with `git format-patch`
 - print the address only when the page is ready, and again after each rebuild;
 - mark each line with the program it comes from, and replace characters the console cannot print;
 - stop all the processes together.
+
+**Every build ends in the same three steps:** compile in `build/<preset>/`, call `new_output()` to empty the command's folder, copy there only what is finished and check it. `package_name()` makes the name of every package.
 
 Every new command goes into `BUILDING.md` in the same commit.
 

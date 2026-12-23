@@ -15,10 +15,18 @@ Everything goes through `build.py`: run it without arguments for a menu, or as `
 
 ### Build
 
+Each command leaves its finished result in a folder with its own name, emptied every time:
+
+| Folder | What is in it |
+| --- | --- |
+| `build/` | Unfinished pieces of the compiler. Deleting it only means compiling everything again |
+| `dist/<command>/` | Finished, can be published |
+| `private/<command>/` | Finished, **(! Do not redistribute)** |
+
 | Command | Purpose |
 | --- | --- |
-| `py build.py build windows` | Release build, in `build/native/`, and its checked zip, in `dist/` |
-| `py build.py build windows-debug` | The same for debugging, in `build/native-debug/` |
+| `py build.py build windows` | Program in `dist/windows/@@NAME@@/`, ready to start, and beside it `@@NAME@@-<version>-windows-x64.zip` for players, checked for game data (`.tar.gz` on Linux) |
+| `py build.py build windows-debug` | Program for debugging, in `dist/windows-debug/`, without a package |
 
 ### Run
 

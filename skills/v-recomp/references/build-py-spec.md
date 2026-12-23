@@ -58,7 +58,7 @@ In a cross-platform project every system has commands that work and read well. T
 
 **B2. Variants belong to the project.** One has a build with generated code, another a single-file page, another none. A variant is one more entry in the table, with its own name (`web`, `web-aot`, `web-single`). The plain name is always the public version. The presence of some file on the disk never changes what is built.
 
-**B3. Different variants never share a folder or a file name.** Public, with generated code, and private with game data are three places. The name also says the processor type when it matters.
+**B3. Different variants never share a folder or a file name.** Each has the folder of its command (B7). The name also says the processor type when it matters.
 
 **B4. Builds that go together are listed in `config/build-for.json`**, and each list becomes a chain with the same name:
 
@@ -88,6 +88,45 @@ An empty or missing list has no command. A single build, such as the site, needs
 - Programs and folders **inside** a package keep a fixed name (`mygame.exe`), so shortcuts and saves survive an update.
 - One function in `build.py` makes the name for every package. Workflows find the files with a pattern such as `mygame-*-windows-x64.zip`.
 
+**B7. Three folders, and each has one meaning.**
+
+| Folder | Contains | If you delete it |
+| --- | --- | --- |
+| `build/` | The compiler's workshop: one folder per preset | Everything is compiled again |
+| `dist/<command>/` | Finished, can be published | Run the command again |
+| `private/<command>/` | Finished, **(! Do not redistribute)** | Run the command again |
+
+The folder has the name of the command: `build web` fills `dist/web/`, `build windows-private` fills `private/windows-private/`. Nobody has to look for a result, and nobody has to know what the CMake presets are called. All three are in `.gitignore`. `private/` is outside `dist/` on purpose: "everything in `dist/` can be shared" must have no exceptions.
+
+**B8. A folder holds only the last build.** Each command empties its own folder, and no other, before writing there. The computer stays clean, `run` has one thing to start, and a pipeline that uploads `dist/windows/*.zip` cannot pick up an old version. Things to know:
+
+- Empty it only after compiling succeeded, so a mistake in the code does not cost you the last working build.
+- Older versions are kept by GitHub Releases. For an unpublished one, copy the package elsewhere; to work on two versions often, use `git worktree`, where each copy has its own `dist/`.
+- Two builds of the same `VERSION` have the same name, even if the code differs. A release is published once, so this only concerns tests: `run` says when the build was made.
+- On Windows a running program cannot be deleted. Say "close the program", not a traceback.
+- Never store there what a person would miss: files a program writes beside itself, such as saves, are deleted with the folder.
+
+**B9. The program ready to start, and its package beside it:**
+
+```
+dist/windows/
+  mygame/                          run windows starts this
+    mygame.exe
+  mygame-1.2.0-windows-x64.zip     players get this; it contains the folder mygame/
+```
+
+The package has one folder at the top, so extracting it does not scatter files. Both come from the same files: what the developer tries is what the player receives.
+
+**B10. One system can have several packages**, side by side in the same folder. The extension already tells them apart. Start with one per system and add another when somebody needs it, because each has to be tested:
+
+| System | First | Later, if useful |
+| --- | --- | --- |
+| Windows | `.zip` | Installer |
+| Linux | `.tar.gz` | AppImage (one file, most distributions), Flatpak (also for Steam Deck), `.deb` |
+| macOS | `.zip` with the `.app` inside | `.dmg` |
+
+A format that is slow or needs special tools, such as Flatpak, gets its own command. Limits of Linux and macOS packages are in [linux-macos.md](linux-macos.md).
+
 ## C. Honesty
 
 **C1. The last lines say what happened**: what was built, which variant, where the file is or which address to open.
@@ -104,9 +143,9 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 **D1. `build` checks the finished file for game data** before placing it in `dist/`: the zip, the APK, the site. Checking the repository is not enough.
 
-**D2. A private build cannot be packaged for publication, and it says so.** It contains game data or code made from it, so sharing it is illegal. The menu puts `(! Do not redistribute)` to the left of its name, as in `(! Do not redistribute) Build - Windows x64 + game`. A single file that is easy to pass around, such as an APK, carries `DO-NOT-REDISTRIBUTE-` at the start of its name. All private builds land in `build/private/`, and `chain for-private` makes them all.
+**D2. A private build cannot be packaged for publication, and it says so.** It contains game data or code made from it, so sharing it is illegal. The menu puts `(! Do not redistribute)` to the left of its name, as in `(! Do not redistribute) Build - Windows x64 + game`. A single file that is easy to pass around, such as an APK, carries `DO-NOT-REDISTRIBUTE-` at the start of its name. All private builds land in `private/`, and `chain for-private` makes them all.
 
-**D3. Only public files reach `dist/`.**
+**D3. Only public files reach `dist/`.** Private ones have their own folder outside it (B7).
 
 ## E. Pipelines
 
