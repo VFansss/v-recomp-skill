@@ -23,7 +23,7 @@ It recognises pull requests by GitHub's default subjects, `Merge pull request #N
 | --- | --- | --- |
 | `ci.yml` (scaffolded) | Push to any branch | Hygiene, then build and tests on Windows, Linux, macOS |
 | `deploy-web.yml` (optional) | CI green on `master` | Publishes the site CI already built |
-| `release.yml` (optional) | `v*` tag | Gate, packages, GitHub Release with checksums |
+| `release.yml` (optional) | `v*` tag | Gate, packages, GitHub Release with checksums. Desktop is Windows only until the owner wants more: see [linux-macos.md](linux-macos.md) |
 
 Copy the optional ones from `assets/optional/workflows/` to `.github/workflows/` when there is something to ship.
 
@@ -35,7 +35,7 @@ Workflows are named `CI`, `Deploy Web` and `Release`. Job IDs are verb-object an
 | --- | --- | --- |
 | `check-ci` | Check - CI | CI: game-data check and Python tests |
 | `check-release` | Check - Release | Release: game-data check, tag matches `VERSION`, commit on `master` |
-| `build-desktop` | Build - Windows x64, Build - Linux x64, Build - macOS ARM64 | CI, Release |
+| `build-desktop` | Build - Windows x64, Build - Linux x64, Build - macOS ARM64 | CI; Release with Windows only by default |
 | `build-android` | Build - Android | CI, Release |
 | `build-web` | Build - Web | CI |
 | `deploy-web` | Deploy - Web | Deploy Web |

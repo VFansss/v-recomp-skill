@@ -4,7 +4,7 @@
 
 An [Agent Skill](https://agentskills.io) with my method for cross-platform game recomps: repository layout, `build.py`, CI and releases, web, Android, Cloudflare Worker, and keeping game data out of everything public.
 
-It is opinionated: it records what worked in [hell2k](https://github.com/VFansss/hell2k) and [smashset-forever](https://github.com/VFansss/smashset-forever). Fork it and change the rules to suit your own projects.
+It is opinionated: it records what worked in [hell2k](https://github.com/VFansss/hell2k), [smashset-forever](https://github.com/VFansss/smashset-forever) and [colline](https://github.com/VFansss/colline). Fork it and change the rules to suit your own projects.
 
 ## Install
 
@@ -41,6 +41,8 @@ The project's own `AGENTS.md` and `docs/LEARNINGS.md` always win over the skill,
 
 ### Ask for one topic
 
+> Use v-recomp: which repositories and first steps do you suggest for a PSP game?
+
 > Use v-recomp to add a release workflow.
 
 > Check this repository's GitHub protections against v-recomp.
@@ -53,6 +55,7 @@ The project's own `AGENTS.md` and `docs/LEARNINGS.md` always win over the skill,
 skills/v-recomp/
   SKILL.md             entry point: rules, workflow, index
   references/          one topic per file, read only when needed
+    knowledge/         experience by kind of game: PSP, old Windows games, clean room
   scripts/scaffold.py  creates a new project
   assets/project/      templates used by the scaffolder
   assets/optional/     release and Pages workflows, GitHub rulesets
@@ -67,7 +70,7 @@ Edit this repository, never the installed copy. Before committing, run (needs CM
 py -m unittest discover -s tests
 ```
 
-Add only lessons that would help a different game. Facts about one game belong in that project's `docs/LEARNINGS.md`.
+Add only lessons that would help a different game. Experience tied to a console or a method goes in `references/knowledge/`, one file each. Facts about one game belong in that project's `docs/LEARNINGS.md`.
 
 ## License
 

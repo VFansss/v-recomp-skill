@@ -2,12 +2,13 @@
 
 ## Recompilation or reimplementation
 
-| | Static recompilation | Engine reimplementation |
-| --- | --- | --- |
-| Fits | Console games with a known CPU and an existing recomp framework | Small PC games whose logic can be fully documented |
-| Main work | OS and hardware emulation (HLE), graphics, audio | Reverse engineering and rewriting the logic |
-| Public build | Interpreter or JIT, because AOT output is game code | The engine itself, fully original |
-| Example | [hell2k](https://github.com/VFansss/hell2k) (PSP) | [smashset-forever](https://github.com/VFansss/smashset-forever) (Windows) |
+| | Static recompilation | Engine reimplementation | Clean room |
+| --- | --- | --- | --- |
+| Fits | Console games with a known CPU and an existing recomp framework | Small PC games whose logic can be fully documented | Small games understandable from the outside |
+| Main work | OS and hardware emulation (HLE), graphics, audio | Reverse engineering and rewriting the logic | Measuring and rewriting, never reading the executable |
+| Public build | Interpreter or JIT, because AOT output is game code | The engine itself, fully original | Everything, with original artwork |
+| Example | [hell2k](https://github.com/VFansss/hell2k) (PSP) | [smashset-forever](https://github.com/VFansss/smashset-forever) (Windows) | [colline](https://github.com/VFansss/colline) (browser) |
+| Read next | [knowledge/psp.md](knowledge/psp.md) for PSP | [knowledge/windows-games.md](knowledge/windows-games.md) | [knowledge/clean-room.md](knowledge/clean-room.md) |
 
 ## First experiment
 
@@ -32,16 +33,12 @@ For a reimplementation, it is usually determinism: a fixed-timestep core that re
 
 ## Traps already paid for
 
+These apply to any project. Those tied to one platform are in its knowledge file.
+
 | Symptom | Cause and lesson |
 | --- | --- |
 | Files not found only on Windows | CRLF in generated manifests. Write LF explicitly |
 | Works on Windows, fails on Linux | File name case. Resolve original game paths case-insensitively |
-| Audio slow with a 60 Hz buzz while video is fine | Stream start computed from wall-clock time instead of from the stream's previous end |
-| Black or stale textures after a scene change | A guest cache-flush command was ignored |
-| White backgrounds | Texture at the end of VRAM rejected as out of bounds instead of clamped |
-| AOT halts on rare opcodes | "Not implemented" must route to the interpreter |
 | Fresh worktree is suddenly slow | Gitignored generated code is absent, so it silently built interpreter-only. Print the active mode |
 | Imported save is overwritten | The game keeps the save in RAM and autosaves it. Restart the guest after importing |
 | `<version>` header errors on Windows | A file named `VERSION` on an include path. Never add the repository root as an include directory |
-
-PC games from non-English systems: passing raw high-bit bytes to `isspace` or `tolower` is undefined behaviour. Cast to `unsigned char` first.

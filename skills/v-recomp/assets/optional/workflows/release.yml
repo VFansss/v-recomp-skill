@@ -44,8 +44,9 @@ jobs:
       matrix:
         include:
           - { label: Windows x64, os: windows-latest }
-          - { label: Linux x64, os: ubuntu-latest }
-          - { label: macOS ARM64, os: macos-latest }
+          # Built and tested in CI, not published by default. Enable when the owner asks.
+          # - { label: Linux x64, os: ubuntu-latest }
+          # - { label: macOS ARM64, os: macos-latest }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build

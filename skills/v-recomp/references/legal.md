@@ -48,4 +48,6 @@ Some upstreams accept only MIT work with no GPL influence. To contribute there:
 - write them from observation of the data, without consulting GPL sources for that format;
 - never move code from the AGPL part into them unless the owner wrote all of it.
 
-For engine reimplementations, document behaviour first (formats, formulas, state transitions, addresses), then write original code from the documentation. Do not paste decompiler output or translate it line by line. Describe this honestly: it is independent reimplementation, not a formal two-team clean room.
+A project that must never read the original executable follows [knowledge/clean-room.md](knowledge/clean-room.md).
+
+For engine reimplementations that do read it, document behaviour first (formats, formulas, state transitions, addresses), then write original code from the documentation. Do not paste decompiler output or translate it line by line. Describe this honestly: it is independent reimplementation, not a formal two-team clean room.

@@ -1,0 +1,43 @@
+# Clean-room reimplementation (black box)
+
+Learned in [colline](https://github.com/VFansss/colline): classic board and card games rewritten for the browser by only **watching** the originals. The interface is Svelte and Canvas, but the method works with any technology.
+
+Use it when the game can be understood from the outside: small games with visible rules. For games with much hidden logic, [windows-games.md](windows-games.md) is more realistic, with weaker separation from the original.
+
+## Rules
+
+**Allowed**
+- Run the original and observe rules, edge cases, timing, animations, menus, shortcuts.
+- Take temporary screenshots in a gitignored folder (`.local/tmp/`) to measure pixels and colours. Delete them at the end.
+- Use the player's file as input for testing the importer, in memory.
+
+**Forbidden**
+- Decompilers, disassemblers, hex dumps, `strings`, `objdump`, symbol files, or reading leaked or decompiled sources. **REA and Ghidra are out.**
+- Original images, sounds, fonts, binaries or screenshots in the repository, tests or fixtures.
+- Local paths of the original, download links to it, and trademarks in names, code or text.
+
+These rules go in the project's `AGENTS.md` before any work, because one slip cannot be undone. When something cannot be seen from the outside, ask the user. Do not guess, and do not look inside.
+
+This is a strict working discipline, not a legal guarantee. The same agent observes and writes the code, so do not call it a two-team clean room.
+
+## Workflow for each game
+
+1. **Observe and write `docs/SPEC_<game>.md`.** Use numbers: sizes, coordinates, colours, times in milliseconds, limits of every option, state changes, shortcuts, edge cases. "164 x 207 px at 9 x 9 cells" can be tested; "small window" cannot.
+2. **Rules first, with tests**: state, scoring, random numbers, timers. No graphics.
+3. **Rendering** at the exact sizes of the spec, with original artwork.
+4. **Interface**: menus, dialogs, touch controls.
+5. **Optional import** of the player's own files.
+6. **Compare** with the measurements in an automated browser, then fix the differences.
+7. **Clean up**: delete the screenshots, check `git status`, search for local paths, including in documents and saved prompts.
+
+One branch per game and one commit per step.
+
+## Design choices worth reusing
+
+- **Playable immediately** with original or generated artwork. The player's files only replace the look (BYOR, "bring your own resources"). A public link then works for everyone, with no game data needed.
+- **Import happens on the player's device.** Nothing is uploaded. Treat the file as hostile: check every offset and size.
+- **Layers depend in one direction:** interface, then renderer, then rules. The rules know nothing about the screen.
+- **Repeatable randomness:** 32-bit arithmetic made explicit (`Math.imul`, `| 0`, `>>> 0` in JavaScript), so a seed gives the same game everywhere.
+- **Whole-number logical resolution**, scaled at the end.
+- **Fast-changing state stays out of the UI framework.** The interface receives only slow values such as score and seconds.
+- **Two web outputs:** a normal site, and one self-contained HTML file that opens by double click.

@@ -1,6 +1,6 @@
 ---
 name: v-recomp
-description: VFansss's method for cross-platform game recompilations, ports and engine reimplementations (Web, Windows, macOS, Linux, Android). Use it to start a new recomp or port, and whenever such a project needs its build.py, CMake presets, CI/release pipeline, GitHub Pages web build, Android build, Cloudflare Worker, .references folder, AGENTS.md, versioning or game-data hygiene set up, changed, reviewed or brought in line with the other projects, even if the user only says "new recomp", "nuovo recomp", "porting" or "fai come in hell2k / smashset".
+description: VFansss's method for cross-platform game recompilations, ports and engine reimplementations (Web, Windows, macOS, Linux, Android). Use it to start a new recomp or port, and whenever such a project needs its build.py, CMake presets, CI/release pipeline, GitHub Pages web build, Android build, Cloudflare Worker, .references folder, AGENTS.md, versioning or game-data hygiene set up, changed, reviewed or brought in line with the other projects, and whenever PSP recompilation, PSP-V-JIT, reverse engineering an old Windows game with REA or Ghidra, or a clean-room rewrite comes up, even if the user only says "new recomp", "nuovo recomp", "porting" or "fai come in hell2k / smashset".
 license: MIT
 ---
 
@@ -33,15 +33,15 @@ Projects legitimately diverge. What matters is knowing which differences are fin
 
 **Decided per project.** Ask, in one round, only what the request and files do not answer.
 1. Which game, edition and platform; does the user have a local copy, and where?
-2. Static recompilation, or engine reimplementation? See [approach.md](references/approach.md).
-3. Which platforms come first? All five remain the goal, but one must work first.
+2. Static recompilation, engine reimplementation, or black-box clean room? The last one forbids ever looking inside the executable, so settle it before any analysis. See [approach.md](references/approach.md).
+3. Which platforms come first? All five remain the goal, but one must work first. Linux and macOS are normally built and tested in CI but not published: see [linux-macos.md](references/linux-macos.md).
 4. Any upstream to build on or contribute to? That can constrain the license.
 5. Is an online feature actually wanted? If not, no server.
 
 ## Starting a new project
 
 1. Settle the questions above.
-2. Read [legal.md](references/legal.md) and [approach.md](references/approach.md).
+2. Read [legal.md](references/legal.md) and [approach.md](references/approach.md), then the matching file in `references/knowledge/`, if there is one.
 3. Generate the skeleton (`python3` instead of `py` on macOS and Linux):
    ```
    py <this skill>/scripts/scaffold.py --name my-game --title "My Game Forever" --dest <folder>
@@ -69,16 +69,24 @@ To bring a project in line, compare it with this skill and report the difference
 | --- | --- |
 | What may be published, licenses, clean-room boundaries | [legal.md](references/legal.md) |
 | Recomp or reimplementation, first experiments, runtime traps | [approach.md](references/approach.md) |
+| **PSP game**: reference repositories, first steps, overlays, PSP-V-JIT | [knowledge/psp.md](references/knowledge/psp.md) |
+| **Old Windows game**: REA, Ghidra, writing findings, replacing DirectX | [knowledge/windows-games.md](references/knowledge/windows-games.md) |
+| **Clean room**: rewriting a game only by observing it | [knowledge/clean-room.md](references/knowledge/clean-room.md) |
 | Folders, `.references/`, which documents to write and where | [project-layout.md](references/project-layout.md) |
 | Adding or changing `build.py` commands and presets | [build-py.md](references/build-py.md) |
 | Branches, changelog, CI, releases, Pages deploy, versioning, GitHub page (topics, social preview) | [ci-release.md](references/ci-release.md) |
 | GitHub rulesets, secret blocking, what agents must not bypass | [github-protection.md](references/github-protection.md) |
 | Browser build, portal, storage, threads | [web.md](references/web.md) |
 | APK, signing, launcher, lifecycle | [android.md](references/android.md) |
+| Linux and macOS (placeholder) | [linux-macos.md](references/linux-macos.md) |
 | Relay server, Worker, save sync | [worker.md](references/worker.md) |
 
 `assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets.
 
 ## Keeping this skill current
 
-At the end of a milestone, ask what was learned that would help a different game. Start from the lessons marked **Reusable** in `docs/LEARNINGS.md`. Only those belong here; facts about one game stay in its `docs/LEARNINGS.md`. Propose the change to the user and make it in the skill's source repository, never in the installed copy, which the next update overwrites.
+At the end of a milestone, ask what was learned that would help a different game. Start from the lessons marked **Reusable** in `docs/LEARNINGS.md`. Only those belong here; facts about one game stay in its `docs/LEARNINGS.md`.
+
+Where it goes: experience tied to a kind of game (a console, an old PC system, a method) in its file under `references/knowledge/`; anything valid for every project in the topic files. A new console gets a new file there, with the same outline as `psp.md`: reference repositories with commit, license and what to take; first steps; traps; measured results; what is not known yet. Add its row to the table above.
+
+Propose the change to the user and make it in the skill's source repository, never in the installed copy, which the next update overwrites.

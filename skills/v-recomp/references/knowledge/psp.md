@@ -1,0 +1,107 @@
+# PSP recompilations
+
+Learned in [hell2k](https://github.com/VFansss/hell2k) (*WTF: Work Time Fun*). Facts about that one game stay in its `docs/LEARNINGS.md`; here is what another PSP game can use.
+
+- [Reference repositories](#reference-repositories)
+- [How the pieces fit](#how-the-pieces-fit)
+- [First steps with a new game](#first-steps-with-a-new-game)
+- [Code overlays](#code-overlays)
+- [PSP-V-JIT](#psp-v-jit)
+- [Traps](#traps)
+- [Measured results](#measured-results)
+- [Not known yet](#not-known-yet)
+
+## Reference repositories
+
+Clone the useful ones into `.references/`. The commit is the one studied for hell2k: newer versions may have moved files or fixed problems listed here, so look at what changed before choosing a commit.
+
+| Repository | Commit | License | What to take from it |
+| --- | --- | --- | --- |
+| [jessicanataliagta/PSPRecomp](https://github.com/jessicanataliagta/PSPRecomp) | `f6e7d41` | MIT | **The framework.** `psp_analyze` finds functions, `psp_recomp` turns MIPS into C++, `psprecomp_core` runs it |
+| [snuri00/psp-web-recomp](https://github.com/snuri00/psp-web-recomp) | `37826ab` | MIT, `at3_standalone` LGPL-2.1+ | **The best starting point.** Framework fixes in `patches/` (`0006` game modules, `0010` interpreter), PSP system calls and WebGL2/GLES3 graphics in `profile/host/` (`kernel`, `ge`, `ge_gl`, `ge_worker`, `sas`, `atrac`, `savedata`, `mpeg`) |
+| [TeamGDB/Yakumo](https://github.com/TeamGDB/Yakumo) | `1d461e1` | MIT, `adhoc/` GPL-3.0 with Classpath exception | Native SDL3 layer, Android touch and packaging, reading an ISO directly, PSMF and H.264 video, save encryption, overlays |
+| [SaintlySinnerA1/PSPRecomp-Research](https://github.com/SaintlySinnerA1/PSPRecomp-Research) | `ec07ac4` | MIT | More system calls, `configs/nids.csv` (names of PSP functions), the `GameAdapter` pattern |
+| [sp00nznet/wtf-psp-recomp](https://github.com/sp00nznet/wtf-psp-recomp) | `4a14da0` | MIT, strict clean room | Disc notes for the same game. Accepts only MIT work: see [legal.md](../legal.md) |
+| [Liquid-co/OpenSave](https://github.com/Liquid-co/OpenSave) | `e648526` | MIT | Model for save synchronisation, on any platform |
+| [hrydgard/ppsspp](https://github.com/hrydgard/ppsspp) | none pinned | GPL, check each file | Reference for how the hardware behaves, and can dump a decrypted executable. Not for files meant to stay MIT |
+| [hell2k](https://github.com/VFansss/hell2k) | latest | AGPL-3.0-only, `src/jit/` and marked files MIT | All of the above joined together: web, Android, Windows, JIT, saves, headless tests |
+
+## How the pieces fit
+
+```
+player's ISO -> executable -> interpreter / JIT / local AOT -> system calls (HLE) -> graphics, audio, input -> SDL3 or browser
+```
+
+- PSPRecomp is pinned to a commit; fixes are ordered files in `patches/`, applied with `git am --3way` by `build.py setup`.
+- The public build contains the interpreter and the JIT, never code generated from the game. AOT is for the player's own machine.
+- Most work on a new game is in system calls and graphics, not in the CPU.
+
+## First steps with a new game
+
+1. **Find the executable.** `PSP_GAME/SYSDIR/BOOT.BIN` is often a plain ELF. In some dumps it is zeroed, and `EBOOT.BIN` must be decrypted by the user with an external tool (`pspdecrypt`, or a PPSSPP dump). No keys in the repository.
+2. **Check the ELF type.** A fixed-address `ET_EXEC` and a relocatable PRX load differently.
+3. **List the imports** and compare them with what psp-web-recomp and PSPRecomp-Research already implement. hell2k needed 235; 170 were already there. This gives a real estimate of the work.
+4. **Boot headless with the interpreter only**, dump frames to images, then run the same thing in WebAssembly and measure.
+5. **Look for overlays** in the game's archives before trusting any "all functions found" count.
+6. Try AOT afterwards. It is an optimisation, and the comparison needs the interpreter as reference.
+
+## Code overlays
+
+Some games load different code at the same address, for example one overlay per minigame.
+
+- hell2k's are GZIP files that unpack to CodeWarrior `MWo3` overlays: magic, version, load address, code size, BSS size, in a 64-byte header.
+- Recompile each overlay separately and choose the right one at run time by a hash of the code in memory. The address alone is ambiguous.
+- Every cache of decoded or compiled code must notice when an overlay is replaced.
+
+## PSP-V-JIT
+
+A JIT for the PSP CPU, written for hell2k and reusable: [`src/jit/`](https://github.com/VFansss/hell2k/tree/master/src/jit), MIT, static library `pspvjit`, documentation in [`docs/PSP-V-JIT.md`](https://github.com/VFansss/hell2k/blob/master/docs/PSP-V-JIT.md). Use it when the interpreter alone is too slow for the public build.
+
+- It compiles hot code to WebAssembly in browsers and to ARM64 on phones. x86-64 has no backend and runs the interpreter.
+- It handles the CPU only. The host supplies memory, system calls, graphics and audio.
+- Its version is a date in `VERSION.txt`, separate from the application's. Print it in diagnostics.
+
+To use it in another game:
+
+1. **Adapt overlay detection first.** The current code assumes overlays at `0x09F00000` and above, and samples bytes in hell2k's window (`0x09F19200`). A game that replaces code elsewhere would run stale code.
+2. Call `pspvjit::reset_jit()` when the session restarts.
+3. In the browser, export `wasmMemory` and `wasmTable`, allow table growth, and give generated modules the same shared-memory setting as the main one.
+4. On ARM64 keep the write/execute switching and the instruction cache flush. Test on a real phone: a successful build proves nothing here.
+5. Keep the test that runs generated WebAssembly in Node and compares it with the interpreter bit for bit. Keep a runtime switch to turn the JIT off.
+
+A slow memory access inside a branch delay slot must resume from the **branch**, or the jump is lost.
+
+## Traps
+
+| Symptom | Cause and fix |
+| --- | --- |
+| Out of memory in a game that should fit | Memory reserved from the default PSP base instead of the lowest `PT_LOAD` address of an `ET_EXEC` |
+| Thousands of tiny generated files | The unit size of `psp_recomp` is in **bytes**, not functions. `0x4000` gave about 64 files, `64` gave 15,810 |
+| "Not lowered yet" or "invalid internal function entry" in AOT | Send that address to the interpreter instead of stopping |
+| One scene crashes on an unknown opcode | Rare vector instructions such as `vcrs.t` and `vdet.p`. Scan the whole executable for unhandled ones once |
+| Black or old textures after a scene change | Graphics command `0xCB` (texture flush) ignored |
+| White backgrounds | A texture near the end of VRAM rejected as out of bounds. Clamp it |
+| Audio slow, with a buzz | Each stream must start where its previous block ended, not at the current time |
+| Game slightly too fast or slow | The PSP runs at 59.94 Hz. Do not follow the screen: phones have 90 or 120 Hz |
+| Web build with threads is slow | Memory growth together with threads. Use a fixed size: 256 MB was enough |
+| Movies missing in the browser | Split the PSMF file and give the H.264 stream to WebCodecs |
+| Imported save is overwritten | The game holds the save in RAM. Restart it after importing |
+
+Debug modes and cheats use a separate save folder, so they cannot damage the player's progress.
+
+## Measured results
+
+From one 2D-heavy game, so treat them as orders of magnitude.
+
+| What | Result |
+| --- | --- |
+| Interpreter in WebAssembly | 0.6 ms of CPU per frame, 1.17 MB |
+| Same with AOT | 25.83 MB, and not publishable |
+| Caching decoded blocks in the interpreter | 2.2 times faster in normal play, 5.75 during loading |
+| ARM64 JIT on a mid-range phone (OnePlus Nord 2) | 60 FPS |
+
+## Not known yet
+
+- PSP-V-JIT has been tried with one game only.
+- Heavy 3D games: psp-web-recomp runs two God of War titles, but with local AOT, not with an interpreter or JIT.
+- Local multiplayer between players: Yakumo's `adhoc/` is the reference, with its own license.
