@@ -17,7 +17,7 @@ So a recomp has two kinds of build:
 | Public | Runtime, interpreter or JIT, UI. Reads the player's copy at run time | Pages, releases |
 | Local AOT | Code generated from the player's copy | Only the machine that built it |
 
-Private builds that bundle game data are a local convenience: a separate folder (`build/private/`), `(! Do not redistribute)` before the name, refused by packaging.
+Private builds that bundle game data are a local convenience: a separate folder (`build/private/`), `(! Do not redistribute)` to the left of the name, refused by packaging.
 
 A few in-game screenshots at native resolution are acceptable for the README. Logos, icons and banners are original artwork.
 
