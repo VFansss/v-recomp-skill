@@ -109,4 +109,4 @@ Things hell2k does not have. Its [`web/`](https://github.com/VFansss/smashset-fo
 
 - Neither portal has social preview tags (`og:title`, `og:image`). Add them in new projects.
 - hell2k checks that the ISO contains an executable, not that it is the supported edition. Check the disc ID and say which edition is expected.
-- The portal has been adapted from one game to another only by hand. The first new project to use it should record what was hard to change.
+- The portal has been adapted from one game to another only by hand, and the name `hell2k` appears in most scripts. **Decided:** no neutral version until a second game needs it, so that it is built on real needs. That project should record what was hard to change.

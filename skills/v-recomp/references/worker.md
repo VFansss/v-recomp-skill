@@ -4,6 +4,8 @@ Only add a server when a feature needs one: save sync between devices, rooms, le
 
 Reference implementation: `server/` in [hell2k](https://github.com/VFansss/hell2k). Start from it instead of writing a new one.
 
+When copying it or its clients, **change the server address and the encryption labels in every client** (web, Windows, Android). Copied as they are, they would use hell2k's live server, and two games would share the same labels.
+
 ## Structure
 
 ```

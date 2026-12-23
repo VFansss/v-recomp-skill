@@ -6,7 +6,7 @@ Learned in [colline](https://github.com/VFansss/colline): classic board and card
 
 **Use it only for simple games**, whose rules are visible or already well known. It worked in colline because those games are easy to understand from the outside.
 
-For a complex game, do not recommend it. The author also tried a strict clean room on one, with one agent analysing and another writing from specifications only, and the result was poor. Use [windows-games.md](windows-games.md) instead, unless the owner has a specific reason and accepts the risk.
+For a complex game, do not recommend it. Use [windows-games.md](windows-games.md) instead, unless the owner has a specific reason and accepts the risk. A stricter form with two roles exists, but it did not go well: see [Two-role clean room](#two-role-clean-room-reference-only).
 
 ## Rules
 
@@ -79,3 +79,34 @@ instead of guessing. Stop as well for any doubt about the legal limits.
 - **Whole-number logical resolution**, scaled at the end.
 - **Fast-changing state stays out of the UI framework.** The interface receives only slow values such as score and seconds.
 - **Two web outputs:** a normal site, and one self-contained HTML file that opens by double click.
+
+## Two-role clean room (reference only)
+
+**Not a recommended default.** The author tried it on a complex game and the result was poor. It is described here so that it can be evaluated, not applied by habit.
+
+The difference from the method above: someone **may** read the executable, but never the person or agent who writes the code.
+
+| Role | Can read | Produces | Never |
+| --- | --- | --- | --- |
+| Analyst | Original files, REA, Ghidra | Specifications in plain words: rules, formulas, tables, coordinates, states | Decompiled code, tool-made names, addresses or original text in the specifications |
+| Developer | Specifications, free assets, the project's code | Original code and tests | Opening the original files or the analyst's private notes |
+
+- The analyst's notes and coverage list stay in a gitignored folder.
+- Use separate agent sessions, with the original files out of the developer's reach. One session that plays both roles separates nothing.
+- Every test cites the specification it checks. If the specification did not change, a failing test means the code is wrong: do not weaken the test.
+
+### Is it useful in this project?
+
+Answer this with the owner before adopting it, and write the decision in `docs/LEARNINGS.md`:
+
+1. **Is there a concrete reason** for the separation, such as an upstream that requires it or a specific legal concern? "It sounds safer" is not enough.
+2. **Can the game be described completely in words?** Everything the specification forgets is lost, because the developer cannot go and look. In complex games the details that make it feel right are the first to go.
+3. **Is the extra work acceptable?** Every doubt goes back to the analyst, the specification and then the code.
+
+| Situation | Use |
+| --- | --- |
+| Simple game, rules visible from outside | Black box, as described above |
+| Complex game, no concrete reason for separation | [windows-games.md](windows-games.md) |
+| Complex game with a concrete reason | Two roles, first on **one small part** of the game. Continue only if the result is good |
+
+If it is already in use and the results are poor, say so early and propose changing method.

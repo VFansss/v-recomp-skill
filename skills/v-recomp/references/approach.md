@@ -40,5 +40,7 @@ These apply to any project. Those tied to one platform are in its knowledge file
 | Files not found only on Windows | CRLF in generated manifests. Write LF explicitly |
 | Works on Windows, fails on Linux | File name case. Resolve original game paths case-insensitively |
 | Fresh worktree is suddenly slow | Gitignored generated code is absent, so it silently built interpreter-only. Print the active mode |
+| One game shows or overwrites another game's saves in the browser | All GitHub Pages sites of one owner share storage. Put the project name in every storage name: see [web-portal.md](web-portal.md#shared-browser-storage) |
+| A new project talks to another project's server | Address copied with the code. Search copied files for the old project's name and URLs |
 | Imported save is overwritten | The game keeps the save in RAM and autosaves it. Restart the guest after importing |
 | `<version>` header errors on Windows | A file named `VERSION` on an include path. Never add the repository root as an include directory |

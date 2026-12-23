@@ -33,7 +33,7 @@ Projects legitimately diverge. What matters is knowing which differences are fin
 
 **Decided per project.** Ask, in one round, only what the request and files do not answer.
 1. Which game, edition and platform; does the user have a local copy, and where?
-2. Static recompilation, engine reimplementation, or black-box clean room? The last one forbids ever looking inside the executable, so settle it before any analysis. Suggest it only for simple games. See [approach.md](references/approach.md).
+2. Static recompilation, engine reimplementation, or black-box clean room? The last one forbids ever looking inside the executable, so settle it before any analysis. Suggest it only for simple games; the two-role variant is there for reference, not as a default. See [approach.md](references/approach.md).
 3. Which platforms come first? All five remain the goal, but one must work first. Linux and macOS are normally built and tested in CI but not published: see [linux-macos.md](references/linux-macos.md).
 4. Any upstream to build on or contribute to? That can constrain the license.
 5. Is an online feature actually wanted? If not, no server.
