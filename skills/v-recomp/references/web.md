@@ -22,6 +22,8 @@ With threads, keep a working fallback such as `?threads=0`. The isolation servic
 ## Performance
 
 - Measure on real devices, including Firefox and a mid-range phone. Hell2k needed a different default for Firefox.
+- A large file handed over through the in-memory file system (`/tmp/...`) exists twice. Read it, then `unlink` it **before** parsing.
+- Heavy optional downloads: fetch them in the background with progress, keep them in IndexedDB, and have a built-in fallback so the game always starts.
 - With pthreads, prefer a fixed memory size: growable shared memory slows access from JavaScript.
 - A WebAssembly JIT can compile hot guest blocks at run time while the public bundle stays free of game code. See `src/jit/` in hell2k (MIT).
 - Provide a "copy diagnostics" button: URL, browser, isolation state, frame timings, recent log.
@@ -32,6 +34,30 @@ With threads, keep a working fallback such as `?threads=0`. The isolation servic
 - Keep saves in IndexedDB and flush after every write; do not rely on page unload.
 - Always offer ZIP export and import, in a format the native builds accept. Browser storage can be cleared without warning.
 - Back up the existing save before overwriting it.
+
+## Picture and full screen
+
+| Symptom | Cause and fix |
+| --- | --- |
+| Jagged picture | The canvas keeps the game's size and the browser enlarges it. Create the window with `SDL_WINDOW_RESIZABLE` and size the canvas in CSS, so SDL does the scaling |
+| Picture stuck in the top left corner at 125% or 150% | `SDL_WINDOW_HIGH_PIXEL_DENSITY` on a canvas sized with CSS. Leave it out, and let `image-rendering: auto` handle the last step |
+| Thin lines missing | The canvas buffer is smaller than the game's frame. No CSS filter brings them back |
+| Full screen sometimes cut or zoomed, mostly in Firefox | SDL read the size too early. On `fullscreenchange`, dispatch a `resize` event after two animation frames **and** again after 250 ms |
+| Keys dead after clicking the toolbar | `canvas.focus({preventScroll: true})` |
+| Esc leaves full screen instead of reaching the game | `navigator.keyboard.lock(["Escape"])` where the function exists (Chromium, secure context). Elsewhere show a note or offer another key, such as Backspace |
+
+- Ask for full screen on the **container**, not on the canvas, and letterbox in CSS. For 4:3: `width: min(100vw, calc(100vh*4/3)); height: min(100vh, calc(100vw*3/4))`.
+- To diagnose, write down CSS size, buffer size and `devicePixelRatio` on a good and a bad device, also after rotation and full screen.
+
+## Faster page development
+
+Keep CSS and scripts out of the Emscripten shell file: otherwise every cosmetic change relinks the program. A small Vite server can serve the page, styles and scripts from the sources next to an already built `.wasm`, with the COOP/COEP headers and `Cache-Control: no-store`, and reload on change. hell2k's `vite.config.mjs` does this.
+
+A new static file must also be added to the list of files copied into the site, in the same commit.
+
+Print the version when the program starts, not when the game does, or the page shows "checking..." until the player presses Play.
+
+How to test the page: [testing.md](testing.md#browser).
 
 ## Page around the game
 

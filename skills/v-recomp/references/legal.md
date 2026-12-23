@@ -40,6 +40,7 @@ The check covers the current files, not git history. If game data was ever commi
 - Default is AGPL-3.0-only. It can include MIT, LGPL-2.1-or-later and GPL-3.0-compatible code. **GPL-2.0-only code is not compatible.** Check each source's actual license; "GPL" alone is not enough.
 - Keep every original header. Record project, author, license and affected files in `THIRD_PARTY_LICENSES.md` in the commit that adds the code, and ship the notices in every package.
 - No license file means no permission to reuse the code.
+- For downloaded music, sounds and fonts, read the license **inside the archive**, not only the web page: it may require an exact credit line. Copy that line as written, and record every change made to the file, such as conversion or volume.
 
 ## Clean-room MIT boundary
 

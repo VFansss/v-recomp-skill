@@ -31,6 +31,10 @@ gh api repos/<owner>/<repo>/rulesets --jq '.[].name'
 gh api repos/<owner>/<repo> --jq '.security_and_analysis.secret_scanning_push_protection.status'
 ```
 
+To see what really applies to a branch, whatever its rulesets are called: `gh api repos/<owner>/<repo>/rules/branches/<branch>`. Take the branch name from `gh repo view <owner>/<repo> --json defaultBranchRef`, not from habit.
+
+The API may say that the current user can bypass a rule while `git push` is still refused: `gh` and `git` can use different credentials.
+
 Do this when the GitHub repository is created, when it becomes public, and before every release. If something is missing, say exactly what and repeat the steps, each time, until it is enabled. Stop only if the owner explicitly declines it; record that in `docs/LEARNINGS.md` so nobody asks again.
 
 ## Agents and the bypass
@@ -46,7 +50,7 @@ Do not propose these again unless the owner brings them up.
 
 | Option | Why not |
 | --- | --- |
-| **Immutable releases** (GitHub setting) | Irreversible. Once published, the tag name can never be reused, even after deleting the release or recreating the repository. One mistake burns a version number for good |
+| **Immutable releases** (GitHub setting) | Irreversible. Once published, the tag name can never be reused, even after deleting the release or recreating the repository. One mistake burns a version number for good. The sign is `GH013 ... Cannot create ref due to creations being restricted` even with every ruleset off: release the next patch version instead |
 | Ruleset making `v*` tags immutable | Turns fixing a wrong tag into a settings detour |
 | Green CI required to merge | Not enforced. Look at CI before merging anyway |
 | Mandatory approval by another person | There is one maintainer |

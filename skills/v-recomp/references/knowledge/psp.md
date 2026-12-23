@@ -73,7 +73,12 @@ To use it in another game:
 4. On ARM64 keep the write/execute switching and the instruction cache flush. Test on a real phone: a successful build proves nothing here.
 5. Keep the test that runs generated WebAssembly in Node and compares it with the interpreter bit for bit. Keep a runtime switch to turn the JIT off.
 
-A slow memory access inside a branch delay slot must resume from the **branch**, or the jump is lost.
+Traps for anyone changing it, or writing another JIT:
+
+- **When a cold block goes to the interpreter, run one block and return.** If the interpreter keeps looping, hot inner loops never come back to the dispatcher and are never compiled.
+- A slow memory access inside a branch delay slot must resume from the **branch**, or the jump is lost. Keep the "branch taken" flag in a register used for nothing else.
+- **Cache size:** 4,096 blocks filled up during boot and menus. hell2k runs with 16,384 blocks, a threshold of 256 executions and 16 MB of ARM64 code. A default-constructed `JitConfig` still holds the old values (64 and 4,096): start from `jit_config()` and change only what you need.
+- Check which code overlay is loaded outside the inner loops, and link blocks directly to each other.
 
 ## Traps
 
@@ -85,7 +90,7 @@ A slow memory access inside a branch delay slot must resume from the **branch**,
 | One scene crashes on an unknown opcode | Rare vector instructions such as `vcrs.t` and `vdet.p`. Scan the whole executable for unhandled ones once |
 | Black or old textures after a scene change | Graphics command `0xCB` (texture flush) ignored |
 | White backgrounds | A texture near the end of VRAM rejected as out of bounds. Clamp it |
-| Audio slow, with a buzz | Each stream must start where its previous block ended, not at the current time |
+| Audio slow, with a buzz | Each stream must start where its previous block ended, not at the current time. How to measure it: [testing.md](../testing.md#sound) |
 | Game slightly too fast or slow | The PSP runs at 59.94 Hz. Do not follow the screen: phones have 90 or 120 Hz |
 | Web build with threads is slow | Memory growth together with threads. Use a fixed size: 256 MB was enough |
 | Movies missing in the browser | Split the PSMF file and give the H.264 stream to WebCodecs |

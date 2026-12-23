@@ -29,7 +29,7 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 | `recomp` | add | Generate code into `work/generated/` |
 | `run`, `dev` | add | Launch the app; live-reload web server |
 
-`setup` must be safe to run twice: detect patches already applied, and fail clearly when a patch does not apply.
+`setup` must be safe to run twice: detect patches already applied, and fail clearly when a patch does not apply. Create patches with `git format-patch`: `git am` refuses the output of a plain `git diff`, and PowerShell's `>` makes it UTF-16. Test that every patch starts with `From:` and `Subject:` lines and has no UTF-16 mark, and try the series on a fresh clone before pushing.
 
 Every new command goes into `BUILDING.md` in the same commit.
 
@@ -38,7 +38,11 @@ Every new command goes into `BUILDING.md` in the same commit.
 - Presets have the same name on every OS (`native`, `native-debug`, `web`). Host differences are handled in CMake. A preset called `win-x64` that also builds on Linux misleads everyone.
 - `build.py` reads preset names from `CMakePresets.json`; add targets there first.
 - Options are prefixed with the project name. The one that excludes generated code defaults to the publishable setting, so a mistake produces a slow build rather than an illegal one.
-- Pin `FetchContent` dependencies to a tag or commit.
+- Pin `FetchContent` dependencies to a tag or commit. With a commit hash, leave out `GIT_SHALLOW TRUE`. `-DFETCHCONTENT_SOURCE_DIR_<NAME>=<folder>` lets several presets share one download.
+- Build with `cmake --build --preset <name>`. A folder written by hand in a workflow breaks when the preset's `binaryDir` changes.
+- When two targets in one folder need incompatible settings, build them by name with `--target`.
+- Include third-party headers as `SYSTEM PRIVATE`, and keep header-only libraries in a single source file: your own code can then stay free of warnings.
+- **No console window for players:** build the Windows program as `WIN32_EXECUTABLE`, and keep a separate headless target for tests and dumps. Shells do not wait for a windowed program, but output through a pipe still works. Call `AttachConsole` only if there is no valid output handle already.
 
 ## Traps
 
@@ -46,6 +50,7 @@ Every new command goes into `BUILDING.md` in the same commit.
 - Windows npm tools are `.cmd` files: resolve them with `shutil.which`, not by bare name.
 - Emscripten on Windows may ship `emcc.exe` or `emcc.bat`. Look for both.
 - Android's Gradle may need an older JDK than the machine default. Let `build.py` choose one instead of asking users to change `JAVA_HOME`.
-- MinGW executables need static runtimes, or their DLLs shipped alongside.
+- MinGW executables need static runtimes, or their DLLs shipped alongside. The compiler on GitHub (MSYS2) links them as DLLs while others, such as w64devkit, link them statically: the program works for the developer and does not start for players. The template links with `-static`. When adding libraries, also check the import table while packaging, as `windows_exe_imported_dlls` in smashset-forever's `build.py` does.
+- Tests in Python or Node must say which binary they run, or an old one passes for the new code.
 
 When `build.py` outgrows about a thousand lines, move groups of commands into modules under `tools/` and keep it as the entry point.

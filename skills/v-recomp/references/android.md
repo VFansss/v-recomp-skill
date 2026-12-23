@@ -24,7 +24,7 @@ Each project is ahead in a different area. Check their current code before copyi
 | Launcher, settings, save summary, matching the web theme | [hell2k](https://github.com/VFansss/hell2k) | `LauncherActivity.java`, `PortalPalette.java` |
 | Console touch controls, screens drawn over the game, device sync | hell2k | `TouchOverlayView.java`, `GameActivity.java`, `MemoryCardView.java` |
 
-Kotlin or Java is a project choice: smashset-forever uses the first, hell2k the second.
+Kotlin or Java is a project choice: smashset-forever uses the first, hell2k the second. Android Gradle Plugin 9 compiles Kotlin with no extra plugin.
 
 ## Setup
 
@@ -40,6 +40,25 @@ Kotlin or Java is a project choice: smashset-forever uses the first, hell2k the 
 
 SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android. With SDL linked statically, override `getLibraries()` to return only `main`.
 
+**Installing the SDK without Android Studio.** Unzip `commandlinetools-*_latest.zip` into `<sdk>/cmdline-tools/latest/`; no administrator rights needed. With `sdkmanager` 23 or later package names use `/` (`platforms/android-36`): the old `;` form **installs nothing and still reports success**, so look inside the SDK folder afterwards. Once licenses are accepted, the Gradle plugin downloads missing NDK, CMake and platform by itself, on CI too.
+
+**Cost, measured on smashset-forever:** SDK, NDK, emulator and one image take about 7 GB. A first build takes 4–10 minutes per ABI, a changed C++ file 25–45 seconds. Each ABI and each of debug and release has its own cache, so switching means a full rebuild.
+
+**Emulator on Windows** needs the *Windows Hypervisor Platform* feature, which takes administrator rights and a restart. Check without them: `Get-CimInstance Win32_OptionalFeature | ? Name -eq HypervisorPlatform` (`InstallState` 2 means off). Ask the owner on the first day, or plan on a real phone. On a small disk set `disk.dataPartition.size=2G` in the emulator's `config.ini`.
+
+**SDL3 settings that matter:**
+
+| Need | How |
+| --- | --- |
+| Start the game again after leaving it, in the same process | `SDL_HINT_ANDROID_ALLOW_RECREATE_ACTIVITY` = `1`. By default SDL calls `System.exit(0)` the second time |
+| A touch is not also a mouse click | `SDL_HINT_TOUCH_MOUSE_EVENTS` = `0` |
+| The system Back button reaches the game | `SDL_HINT_ANDROID_TRAP_BACK_BUTTON` = `1`, received as `SDL_SCANCODE_AC_BACK` |
+| Know that the player chose Exit in the game | Override `finish()` and check `mSDLMainFinished` |
+| Read `std::cout` with `adb logcat` | A small `std::streambuf` that calls `__android_log_write` |
+| Avoid a jump after a pause | Reset the fixed-step accumulator on `SDL_EVENT_DID_ENTER_FOREGROUND` |
+
+`SDL_GetPrefPath` ignores the organisation and application names on Android and returns the private files folder.
+
 **Files generated during the build**, such as licenses or shared settings to include in the APK, are added with `androidComponents.onVariants { variant.sources.assets?.addGeneratedSourceDirectory(...) }`. Passing a Gradle provider to `assets.srcDir(...)` fails with Android Gradle Plugin 9.
 
 ## Launcher and app behaviour
@@ -53,15 +72,18 @@ SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
 - Restart the game process or session after importing another copy or a save.
 - The launcher uses the web portal's colours and wording, and settings with the same groups, when the project has a portal.
 - Saves can be managed before the game data is imported.
-- Give switches explicit graphics and sizes: the system ones were almost invisible in hell2k at 120% text size. Test with large text and dark mode.
+- Use dynamic shortcuts, not static ones: those contain a fixed package name and break with the `.debug` ID.
+- Give switches explicit graphics and sizes in `dp`, with title and description in a column that can wrap: the system ones were almost invisible in hell2k at 120% text size. Test with large text and dark mode.
 
 ## Touch controls
 
 - Hide them while a gamepad or keyboard is used, bring them back on the next touch.
-- On wide screens put them in the empty bands beside the picture. Avoid the screen edges used by system gestures.
-- Opening the menu or going back needs a short hold with visible progress (about half a second), so a swipe never triggers it.
+- On wide screens put them in the empty bands beside the picture: do the letterbox yourself instead of using `SDL_SetRenderLogicalPresentation`, and multiply touch coordinates by `SDL_GetRenderOutputSize`. Avoid the screen edges used by system gestures; in portrait keep clear of the navigation bar.
+- Opening the menu or going back needs a short hold with visible progress (500 ms in smashset-forever, 650 in hell2k; a full second felt broken), so a swipe never triggers it. Write "HOLD" on it: without the word, it was taken for a bug. If the game has its own Exit, prefer that to a hidden gesture.
 - Share one control map with the web build (`config/controls.json`). hell2k changes the visible buttons with the part of the game being played: always keep a way out, such as the cancel button.
-- A gamepad behaves as it does on desktop and web.
+- A gamepad behaves as it does on desktop and web. A layout "native to Android" was tried and rejected.
+- When touch and gamepad are merged into one input, touch must not force mode flags. It silently disabled part of the real gamepad once.
+- Keep touch logic in a class with no Android code that receives the time as a value: holds and drags can then be tested on the desktop.
 
 ## Files, saves and backup
 
@@ -77,6 +99,7 @@ All public APKs must be signed with the same release key, or users cannot update
 - Gradle reads four values from Gradle properties or environment variables, prefixed with the project name: keystore path, store password, key alias, key password.
 - CI gets them from repository secrets, with the keystore as base64. Decode to the runner's temporary folder and delete it afterwards, even if the build fails.
 - Missing secrets fail the release job. Packaging refuses unsigned APKs.
+- Upload a secret without printing it and without a final new line, which would corrupt it: `printf %s "$PW" | gh secret set NAME --repo <owner>/<repo>`, and `tr -d '\r\n' < key.b64 | gh secret set NAME ...` for the keystore. Secrets cannot be read back.
 
 The owner creates the key and sets the secrets. Do not ask for passwords in chat. Set this up **before the first public APK**: changing key later costs users their saves.
 
@@ -93,6 +116,8 @@ Do not publish until every line is checked. hell2k reached its 1.0.0 preparation
 - [ ] The keystore and passwords have an offline backup.
 - [ ] A tag without signing secrets fails. A manual run may build an unsigned APK for inspection.
 - [ ] Licenses are inside the APK, and `publish-check` passes on it.
+- [ ] `aapt dump badging <apk>` shows the right `versionName`, `versionCode` and ABIs. The build log can be right while the APK is not.
+- [ ] It works with 16 KB memory pages: NDK 28 or later, then `zipalign -c -P 16 -v 4 <apk>`.
 - [ ] Installed on a real phone, then **updated** with a newer build signed with the same key: saves are still there.
 
 In an existing project, check these first when asked to review Android.
@@ -104,9 +129,12 @@ In an existing project, check these first when asked to review Android.
 | "You cannot add Provider instances to the Android SourceSet API" | See generated files under [Setup](#setup) |
 | Debug build runs at 1 FPS | Native code at `-O0`. Optimise the native part of debug builds too |
 | Release crashes, debug works | Code shrinking removed Java methods that SDL calls from C++. Use SDL's own ProGuard rules |
-| App shows an old version after a bump | Gradle's configuration cache did not track the version file. Read it with `providers.fileContents` |
+| App shows an old version after a bump | Gradle's configuration cache did not track the version file. Read it with `providers.fileContents(file).asText.get()` |
 | Crash after closing a screen opened over the game | A second activity destroyed the SDL surface and GL context. Draw overlays inside the game activity |
-| Overlay ignores keyboard or gamepad | SDL keeps the focus. Take it from the SDL surface while the overlay is open, then give it back |
+| Overlay ignores keyboard or gamepad | SDL keeps the focus. While the overlay is open, call `setFocusable(false)` on the SDL surface, pause the native loop, and send keys through `getWindow().superDispatchKeyEvent(event)` |
 | Crash on Back or Cancel | Network call on the main thread. Closing a socket also counts |
 | Stutter on 90/120 Hz screens | Frame limiter and vsync both waiting. Use one |
+| Dozens of lint errors in SDL's own Java | Exclude `src/main/java/org/libsdl/app/**` in `lint.xml`, so lint still stops errors in your code |
+| Opening a Japanese ZIP throws | Java expects UTF-8 names. Open it with the right character set, or `ISO_8859_1` if only ASCII names matter |
+| CI clones SDL once per ABI | Share the `FetchContent` sources through a common folder. ccache works too: set `CMAKE_C_COMPILER_LAUNCHER` and `CMAKE_CXX_COMPILER_LAUNCHER` before Gradle starts |
 | Slow after a fresh checkout | Local generated code missing, so it fell back to the interpreter |

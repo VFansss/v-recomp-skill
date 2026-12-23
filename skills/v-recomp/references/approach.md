@@ -42,5 +42,8 @@ These apply to any project. Those tied to one platform are in its knowledge file
 | Fresh worktree is suddenly slow | Gitignored generated code is absent, so it silently built interpreter-only. Print the active mode |
 | One game shows or overwrites another game's saves in the browser | All GitHub Pages sites of one owner share storage. Put the project name in every storage name: see [web-portal.md](web-portal.md#shared-browser-storage) |
 | A new project talks to another project's server | Address copied with the code. Search copied files for the old project's name and URLs |
-| Imported save is overwritten | The game keeps the save in RAM and autosaves it. Restart the guest after importing |
+| Imported save is overwritten | The game keeps the save in RAM and autosaves it. Restart the guest after importing; it can be done inside the same window, without closing the application |
+| A replay or simulation differs on one OS | `std::sin` and `std::cos` are not identical everywhere: see [testing.md](testing.md#deterministic-simulations) |
+| Renaming only the case of a file does nothing on Windows | `exists("Save.dat")` is true for `save.dat`. Read the real names with `directory_iterator` |
+| Paths with accents fail on Windows | `SDL_GetBasePath()` returns UTF-8. Build the path from `char8_t` |
 | `<version>` header errors on Windows | A file named `VERSION` on an include path. Never add the repository root as an include directory |

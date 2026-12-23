@@ -47,6 +47,8 @@ The project's own `AGENTS.md` and `docs/LEARNINGS.md` always win over the skill,
 
 > We finished a milestone. What did we learn that belongs in v-recomp?
 
+> Give me the v-recomp handoff prompts, to collect lessons from my open sessions.
+
 ## Layout
 
 ```

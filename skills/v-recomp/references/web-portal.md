@@ -53,6 +53,8 @@ On phones the Memory Card comes first, because a phone is often used to move sav
 - Colours have a meaning (ready, waiting, error), and text says the same thing.
 - Original artwork, system fonts, inline SVG icons. No framework.
 - Readable contrast on the real background, visible focus, large touch targets, reduced motion respected.
+- An accent that works for borders and icons is often too light behind white text (about 3:1, while 4.5:1 is needed). Use two values: one for lines and links, a darker one for solid buttons.
+- Keep `[hidden] { display: none !important; }` in the base style. Any `display` set on a button otherwise wins over the `hidden` attribute.
 
 ## Bringing it into a project
 
@@ -79,7 +81,7 @@ Then search the copied files for `hell2k`, `wtf`, `psp`, `ULUS` and `BH2000`. Na
 - Its encryption labels (`hell2k-mc-...`) must be unique for each game, and the same in the web and native versions.
 - Storage names: see the next section.
 
-Test first visit, returning visit, wrong file, saves, and every disabled switch, on desktop and phone, under the real `/<repo>/` path.
+Test first visit, returning visit, wrong file, saves, and every disabled switch, on desktop and phone, under the real `/<repo>/` path. A query parameter that forces each notice (`?notice=...`) lets one desktop browser show them all.
 
 ## Shared browser storage
 

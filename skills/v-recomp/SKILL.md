@@ -91,12 +91,14 @@ To bring a project in line, compare it with this skill and report the difference
 | APK, signing, launcher, backup, checklist before the first public APK | [android.md](references/android.md) |
 | Linux and macOS (placeholder) | [linux-macos.md](references/linux-macos.md) |
 | Relay server, Worker, save sync | [worker.md](references/worker.md) |
+| Checking pictures, sound, browser or phone without a person; flaky or non-deterministic tests | [testing.md](references/testing.md) |
+| Shell traps on Windows, several agents or worktrees, large merges, **handoff** prompts | [working-with-agents.md](references/working-with-agents.md) |
 
 `assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method.
 
 ## Keeping this skill current
 
-At the end of a milestone, ask what was learned that would help a different game. Start from the lessons marked **Reusable** in `docs/LEARNINGS.md`. Only those belong here; facts about one game stay in its `docs/LEARNINGS.md`.
+At the end of a milestone, ask what was learned that would help a different game. Start from the lessons marked **Reusable** in `docs/LEARNINGS.md`. Only those belong here; facts about one game stay in its `docs/LEARNINGS.md`. When several sessions or worktrees are about to close, use the [handoff prompts](references/working-with-agents.md#handoff-collecting-lessons-from-sessions) to collect their lessons first.
 
 Where it goes: experience tied to a kind of game (a console, an old PC system, a method) in its file under `references/knowledge/`; anything valid for every project in the topic files. A new console gets a new file there, with the same outline as `psp.md`: reference repositories with commit, license and what to take; first steps; traps; measured results; what is not known yet. Add its row to the table above. When you check or change one of these files, update its "Last reviewed" date.
 

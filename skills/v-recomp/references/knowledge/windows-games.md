@@ -35,6 +35,8 @@ For each step: investigate, write the finding in `docs/re/`, write original code
 
 Good questions are narrow: "who writes this save file, and in which order?" works better than "explain the game".
 
+**Old web pages** (manuals, patches, version history) are often on the Web Archive. Add `id_` after the date to get the original file without the archive's toolbar: `curl -L "https://web.archive.org/web/<date>id_/<url>"`. `https://archive.org/metadata/<item>` lists an item's files. What you download follows the same rules as the game: `.references/`, never git.
+
 ## Ghidra and the local cache
 
 Asking the decompiler repeatedly is slow. smashset-forever exports everything once and searches the export:
@@ -80,7 +82,9 @@ No decompiler output, no line-by-line translation, no string dumps or asset byte
 | Black outlines or holes in sprites | Transparency was on the **colour** black, not on palette index 0. Several indices can be black |
 | Skewed or shifted images | BMP rows are padded to 4 bytes, and usually stored bottom to top |
 | Garbled Japanese text away from Windows | Shift-JIS (CP932) needs its own decoder; the system one is not portable |
+| Unreadable names in a Japanese ZIP | In Python: `name.encode("cp437").decode("cp932")` |
+| Wrong drums or instruments | MIDI synthesizers treat Bank Select (MSB/LSB) differently. Read how the chosen one handles it before integrating |
 | Crash on non-English text | `isspace` and similar with negative `char`. Cast to `unsigned char` |
 | Files not found on Linux | Paths in the game do not match the case on disk. Search ignoring case |
 | The executable starts only on the developer's PC | MinGW runtime DLLs missing. Link statically, and check the package's imports in CI |
-| Blurry or cut picture in the browser with display scaling | Canvas size, CSS size and pixel ratio disagree. Test at 125% and 150% |
+| Blurry or cut picture in the browser with display scaling | Canvas size, CSS size and pixel ratio disagree. Test at 125% and 150%: see [web.md](../web.md#picture-and-full-screen) |

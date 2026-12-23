@@ -81,6 +81,20 @@ One job per platform, plus one fast check in front. Every job starts a clean mac
 - Before adding workflows, check that each action is at its current major version. GitHub retires old Node runtimes, and versions copied from an older project are often behind.
 - Pin the Emscripten version. `latest` breaks builds with no change in the repository.
 - Pass tags and branch names through `env`, never interpolate them inside `run`.
+- Do not trigger on both `push` to every branch and `pull_request`: each push to an open pull request would run twice. On private repositories Windows and above all macOS minutes cost several times the Linux ones.
+- `actions/checkout` fetches one commit and no tags. Use `fetch-depth: 0` where history or tags are needed.
+- A new job may be `continue-on-error` until its first green run; remove it in the same pull request.
+- Test the release script without publishing: run it in a temporary folder with small fake packages and a fake `gh`, and check that every download link matches a real file name.
+- Check a workflow's syntax before pushing: `npx --yes js-yaml@4.1.0 .github/workflows/<file>.yml`.
+
+### Reading failures
+
+| Symptom | Cause and fix |
+| --- | --- |
+| Job "cancelled" after a second, "configuration not supported" | GitHub retired that runner image (it happened with `macos-14`). Use a current one |
+| `gh run view --log-failed` refuses while other jobs run | `gh api repos/<owner>/<repo>/actions/jobs/<id>/logs --allow-escape-sequences` |
+| Green check, but on older code | Compare `gh run view <id> --json headSha,conclusion` with the last commit |
+| Published site still shows the old version | Look for the version inside the published script, or compare the hash of the `.wasm` |
 
 When builds get slow, add ccache and a dependency-source cache as in smashset-forever's `.github/actions/`.
 
@@ -111,14 +125,14 @@ When builds get slow, add ccache and a dependency-source cache as in smashset-fo
           if-no-files-found: error
 ```
 
-Stage only the files to publish in `site/`; do not upload a whole build folder. In the repository settings, Pages must use "GitHub Actions" as its source.
+Stage only the files to publish in `site/`; do not upload a whole build folder. In the repository settings, Pages must use "GitHub Actions" as its source; with the owner's agreement, `gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow` does it. On private repositories Pages needs a paid plan.
 
 ## Versioning
 
 `VERSION` holds `MAJOR.MINOR.PATCH[-prerelease]`. CMake, Android, the UI and the tag check all read it.
 - Feature branch merged: minor + 1, patch 0. Fix: patch + 1. Major: only the owner, by hand.
 - Android `versionCode` is computed from it and must always increase.
-- Development builds should show the commit too (`1.2.0+abc1234`), so bug reports identify the build.
+- Development builds should show the commit too (`1.2.0+abc1234`, plus `.dirty` with uncommitted changes), so bug reports identify the build. Compute it at **build** time with a custom target that rewrites its header only when the text changes: computed at configure time, it stays at an old commit. Without Git, use the plain version.
 
 ## Releasing
 

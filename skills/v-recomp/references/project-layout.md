@@ -23,7 +23,7 @@ Create a folder when there is something to put in it.
 
 Boundaries that are easy to blur:
 - **`config/` holds choices, not secrets.** Keys and tokens go in ignored `.env` files or GitHub Secrets. A setting used by one app only stays with that app, for example `server/config.json`.
-- **`media/` holds masters, `packaging/` holds what is derived from them.** The logo SVG is in `media/`; the `.ico` made from it is in `packaging/windows/`. Say in `media/README.md` how to regenerate them.
+- **`media/` holds masters, `packaging/` holds what is derived from them.** The logo SVG is in `media/`; the `.ico` made from it is in `packaging/windows/`. Say in `media/README.md` how to regenerate them. smashset-forever's `tools/icons.py` makes PNG, ICO and ICNS from a simple SVG with the standard library alone; commit the results, so builds need no graphics tool.
 - **Some tools dictate a location.** Android icons and its manifest must be under `android/app/src/main/`. Do not fight the tool.
 - **`build/` is disposable.** Deleting it must never lose anything.
 
