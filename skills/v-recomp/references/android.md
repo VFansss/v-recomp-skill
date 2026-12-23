@@ -78,7 +78,7 @@ SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
 
 ## Touch controls
 
-- Hide them while a gamepad or keyboard is used, bring them back on the next touch.
+- Hide them while a gamepad or keyboard is used, bring them back on the next touch, as smashset-forever does. hell2k has a simpler rule that also works: hidden as long as a gamepad is connected. On a handheld with built-in controls they then never appear, so the menu button must stay visible.
 - On wide screens put them in the empty bands beside the picture: do the letterbox yourself instead of using `SDL_SetRenderLogicalPresentation`, and multiply touch coordinates by `SDL_GetRenderOutputSize`. Avoid the screen edges used by system gestures; in portrait keep clear of the navigation bar.
 - Opening the menu or going back needs a short hold with visible progress (500 ms in smashset-forever, 650 in hell2k; a full second felt broken), so a swipe never triggers it. Write "HOLD" on it: without the word, it was taken for a bug. If the game has its own Exit, prefer that to a hidden gesture.
 - Share one control map with the web build (`config/controls.json`). hell2k changes the visible buttons with the part of the game being played: always keep a way out, such as the cancel button.
@@ -91,7 +91,7 @@ SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
 - Game data and saves go in **separate folders** of private app storage, with saves flushed whenever the app goes to the background.
 - **Exclude game data from Android backup**, in both `backup_rules.xml` (Android 10 and 11) and `data_extraction_rules.xml` (12 and later). Cloud backup has a 25 MB limit per app: one disc image exceeds it, and then **the saves are not backed up either**.
 - Exclude debug saves too.
-- **Let players reach their saves from any file manager** with a `DocumentsProvider`: the save folder appears in Android's file picker, beside Downloads. It takes about 200 lines of Java and a manifest entry, with no library and no permission to ask for. Example: hell2k's `SaveDocumentsProvider.java` and `SavePaths.java`. *Compiled and unit-tested; not yet confirmed on a phone (2026-12-24).*
+- **Let players reach their saves from any file manager** with a `DocumentsProvider`: the save folder appears in Android's file picker, beside Downloads. It takes about 200 lines of Java and a manifest entry, with no library and no permission to ask for. Example: hell2k's `SaveDocumentsProvider.java` and `SavePaths.java`. Tried by the owner on a Retroid Pocket 6 (2026-12-24).
   - Show only the saves, never the game files.
   - The document IDs come from other apps: follow `..` and links, then refuse whatever is outside the save folder. Keep that check in a class without Android code and test it on a plain JDK.
   - Require `android.permission.MANAGE_DOCUMENTS`, and build the authority from the application ID, or the debug app cannot be installed next to the public one.
