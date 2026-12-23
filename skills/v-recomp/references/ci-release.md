@@ -13,7 +13,7 @@ A long-lived branch such as `dev` or `release/1.x` is acceptable when it solves 
 The release workflow joins two lists:
 
 1. GitHub's generated notes: merged pull requests and new contributors.
-2. `build.py project release-notes <tag>`: whatever reached `master` without a pull request since the previous tag, grouped by Conventional Commit type, including branches merged locally.
+2. `build.py internal release-notes <tag>`: whatever reached `master` without a pull request since the previous tag, grouped by Conventional Commit type, including branches merged locally.
 
 It recognises pull requests by GitHub's default subjects, `Merge pull request #N` and `title (#N)`. Use merge or squash and keep those subjects: a rebase merge leaves neither, so its commits appear in both lists.
 
@@ -63,7 +63,7 @@ Workflows are named `CI`, `Deploy Web` and `Release`. Job IDs are verb-object an
 The search for game data is a step with "legal check" in its name, so its result is visible at a glance. It runs in three places, because each sees different files:
 
 1. First step of `check-ci` and `check-release`, on the repository. If it fails, no build starts.
-2. In each build job, on what that job produced, before the upload. For desktop, `build.py build windows-package` and its siblings do it.
+2. In each build job, on what that job produced, before the upload. For desktop, `build.py build windows` and its siblings do it.
 3. In `publish-release`, on the final downloaded packages.
 
 It is a step rather than a job because it takes seconds and already blocks everything after it. See [legal.md](legal.md) for the rules it applies.
@@ -140,7 +140,7 @@ Stage only the files to publish in `site/`; do not upload a whole build folder. 
 
 Only when the owner asks:
 1. Bump `VERSION` through a pull request.
-2. On the merged `master` commit: `py build.py chain check-all`, then `py build.py project check-version vX.Y.Z`.
+2. On the merged `master` commit: `py build.py chain check-all`, then `py build.py internal check-version vX.Y.Z`.
 3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 The workflow refuses a tag that does not match `VERSION` or is not on `master`. A `-rc.1` style suffix publishes a pre-release.

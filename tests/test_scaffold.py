@@ -37,9 +37,11 @@ class ScaffoldTests(unittest.TestCase):
         result = py("build.py", "chain", "check-all", cwd=self.dest)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-        self.assertEqual(py("build.py", "build", f"{SYSTEM}-package", cwd=self.dest).returncode, 1, "must refuse without LICENSE")
+        result = py("build.py", "build", SYSTEM, cwd=self.dest)
+        self.assertIn("LICENSE", result.stdout + result.stderr)
+        self.assertFalse((self.dest / "dist").exists(), "no package without a LICENSE")
         (self.dest / "LICENSE").write_text("test\n", encoding="utf-8")
-        result = py("build.py", "build", f"{SYSTEM}-package", cwd=self.dest)
+        result = py("build.py", "build", SYSTEM, cwd=self.dest)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(len(list((self.dest / "dist").glob("test-game-0.1.0-*.zip"))), 1)
 

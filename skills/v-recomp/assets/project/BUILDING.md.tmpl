@@ -17,9 +17,8 @@ Everything goes through `build.py`: run it without arguments for a menu, or as `
 
 | Command | Purpose |
 | --- | --- |
-| `py build.py build windows` | Release build, in `build/native/` |
+| `py build.py build windows` | Release build, in `build/native/`, and its checked zip, in `dist/` |
 | `py build.py build windows-debug` | The same for debugging, in `build/native-debug/` |
-| `py build.py build windows-package` | Checked zip of the release build, in `dist/` |
 
 ### Run
 
@@ -49,8 +48,6 @@ Everything goes through `build.py`: run it without arguments for a menu, or as `
 | `py build.py project info` | Versions and detected tools |
 | `py build.py project bump-patch` | Next `VERSION` for a fix |
 | `py build.py project bump-minor` | Next `VERSION` for a feature |
-| `py build.py project check-version <tag>` | Check that a release tag matches `VERSION` |
-| `py build.py project release-notes <tag>` | Changes that reached `master` without a pull request |
 
 ### Chain
 
@@ -64,5 +61,14 @@ These run the commands above in order and stop at the first failure.
 | `py build.py chain for-release` | `chain check-all`, then the builds under `release` |
 
 `config/build-for.json` lists which builds go together. To test something else on your computer only, write your own `testing` list in `config/build-for.local.json`, which git ignores.
+
+### Internal
+
+Not for people. The menu lists them without a number.
+
+| Command | Who uses it |
+| --- | --- |
+| `py build.py internal check-version <tag>` | Release workflow: the tag must match `VERSION` |
+| `py build.py internal release-notes <tag>` | Release workflow: changes that reached `master` without a pull request |
 
 No game data is needed to build or test.

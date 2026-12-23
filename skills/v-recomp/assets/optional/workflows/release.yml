@@ -31,7 +31,7 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          python build.py project check-version "$TAG"
+          python build.py internal check-version "$TAG"
           git merge-base --is-ancestor HEAD origin/master \
             || { echo "::error::$TAG is not on master"; exit 1; }
 
@@ -92,6 +92,6 @@ jobs:
             printf 'These packages contain no game files. You need your own legally obtained copy of the game.\n\n'
             gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body
             printf '\n'
-            python build.py project release-notes "$TAG"
+            python build.py internal release-notes "$TAG"
           } > notes.md
           gh release create "$TAG" packages/* --verify-tag --title "$TAG" --notes-file notes.md "${flags[@]}"

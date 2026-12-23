@@ -19,14 +19,17 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 
 | Category | In template | Add when needed |
 | --- | --- | --- |
-| `build` | `windows`, `linux`, `macos`, each with `-debug` and `-package` | `web`, `android`, `code` (generated code into `work/generated/`), the project's variants |
-| `run` | `windows`, `linux`, `macos`, `web` (out of the menu until there is a web target) | `dev` (live reload), `relay` |
-| `install` | `tools` | `frameworks` (check out the submodules, apply `patches/`, build host tools), `game` (unpack the player's copy into `work/`) |
+| `build` | `windows`, `linux`, `macos`, which also make the zip, and each with `-debug` | `web`, `android`, the project's variants |
+| `run` | `windows`, `linux`, `macos`, `web` (remove it when there is no web target) | `dev` (live reload), `relay` |
+| `install` | `tools` | Rarely anything: see below |
 | `check` | `legal`, `python`, `cpp` | `server`, `browser` |
-| `project` | `info`, `bump-patch`, `bump-minor`; `check-version` and `release-notes` for workflows | `icons`, `sync` |
+| `project` | `info`, `bump-patch`, `bump-minor` | `icons`, `sync` |
 | `chain` | `build-run-windows` and siblings, `check-all`; `for-testing` and `for-release` from `config/build-for.json` | `build-run-web`, `for-private` |
+| `internal` | `check-version`, `release-notes`, for the release workflow | Runners used by scripts, builds only for debugging |
 
-`install frameworks` must be safe to run twice: detect patches already applied, and fail clearly when a patch does not apply. Create patches with `git format-patch`: `git am` refuses the output of a plain `git diff`, and PowerShell's `>` makes it UTF-16. Test that every patch starts with `From:` and `Subject:` lines and has no UTF-16 mark, and try the series on a fresh clone before pushing.
+**Steps that builds need are functions**, called at the start of the commands that need them: `need_framework()` checks out the submodule and applies `patches/`, `need_game()` finds or asks for the player's copy and unpacks it into `work/`, `need_game_code()` calls both and writes the generated code. Each returns at once when its mark is current. Before replacing a patched submodule, `git stash` it, so that no hand-made edit is lost. hell2k's `build.py` has all three.
+
+Fail clearly when a patch does not apply. Create patches with `git format-patch`: the file then says who made the change and why, and PowerShell's `>` makes a plain `git diff` UTF-16. Test that every patch starts with `From:` and `Subject:` lines and has no UTF-16 mark, and try the series on a fresh clone before pushing.
 
 `run web` and `run dev`, when they start more than one process:
 - check first that every port is free, and say which one is busy and what uses it. On Windows Python's `http.server` **shares a busy port without an error**, and either server may answer: set `allow_reuse_address = False`, as the template does;
