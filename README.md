@@ -58,7 +58,7 @@ skills/v-recomp/
     knowledge/         experience by kind of game: PSP, old Windows games, clean room
   scripts/scaffold.py  creates a new project
   assets/project/      templates used by the scaffolder
-  assets/optional/     release and Pages workflows, GitHub rulesets
+  assets/optional/     release and Pages workflows, GitHub rulesets, AGENTS.md blocks
 tests/                 scaffolds a project, builds, tests and packages it
 ```
 

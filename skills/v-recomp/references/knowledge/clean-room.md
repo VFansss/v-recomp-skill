@@ -18,7 +18,7 @@ Use it when the game can be understood from the outside: small games with visibl
 - Original images, sounds, fonts, binaries or screenshots in the repository, tests or fixtures.
 - Local paths of the original, download links to it, and trademarks in names, code or text.
 
-These rules go in the project's `AGENTS.md` before any work, because one slip cannot be undone. When something cannot be seen from the outside, ask the user. Do not guess, and do not look inside.
+These rules go in the project's `AGENTS.md` before any work (ready to paste: `assets/optional/agents/clean-room.md`), because one slip cannot be undone. When something cannot be seen from the outside, ask the user. Do not guess, and do not look inside.
 
 This is a strict working discipline, not a legal guarantee. The same agent observes and writes the code, so do not call it a two-team clean room.
 

@@ -2,6 +2,8 @@
 
 Rules for contributors and coding agents.
 
+**Mission:** <!-- one sentence: which game, which method, which platforms -->
+
 ## 1. Legal and hygiene (non-negotiable)
 - Never commit or publish game files, extracted assets, decryption keys, code generated from the game, or binaries linked with that code. They stay in the gitignored `work/`, `build/`, `dist/` and `.references/`.
 - Keep `config/publish_check.json` current: when you identify a new game file format or name, add it.
@@ -13,6 +15,7 @@ Rules for contributors and coding agents.
 - Run it with `py build.py` on Windows and `python3 build.py` on macOS and Linux.
 - `BUILDING.md` explains how to build everything and is linked from `README.md`. Update it in the same commit that changes a command, requirement or target.
 - `src/core/` is standard C++20 with no SDL or OS headers. Platform code lives outside it.
+- Paths and tool versions of one person's computer do not belong here. Keep them in a gitignored file or in the agent's own memory.
 
 ## 3. Knowledge base
 - Read `docs/LEARNINGS.md` before investigating a problem. Add significant challenges and decisions in the commit that settles them, written so that other projects can use them.
@@ -26,10 +29,13 @@ Rules for contributors and coding agents.
 
 ## 5. Tests and commits
 - Write tests alongside each module. They pass without game data; tests that need it skip with a message.
-- Run `build.py test` before every commit.
+- Run `build.py test` before every commit, and read the list of staged files: no game data, temporary files or local paths.
+- Commit on the topic branch at each working milestone. Open the pull request when the owner asks.
 - Develop on topic branches (`feature/`, `fix/`, `docs/`) and merge to `master` through pull requests. Release tags (`vX.Y.Z`) go on `master`.
 - Do not add other long-lived branches (`dev`, `release/*`) unless the owner explicitly asks. Record the reason in `docs/LEARNINGS.md`.
 - Focused Conventional Commits.
+- Keep builds free of warnings.
+- If a requirement or the game's behaviour is unclear and cannot be verified, ask the owner instead of guessing.
 - All repository content is in English.
 
 ## 6. Versioning

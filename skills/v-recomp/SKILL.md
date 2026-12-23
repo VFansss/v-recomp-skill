@@ -59,7 +59,7 @@ Tell the user about any difference that changes the work, and do not switch sile
    It never overwrites files. Use the script rather than retyping the templates: it is tested, and it keeps projects comparable.
 4. Run `git init -b master`, add `LICENSE` with the full license text, and put the local game copy under `.references/`.
 5. Fill `config/publish_check.json` from the real game files before the first commit.
-6. Fill `.references/NOTES.md`. See [project-layout.md](references/project-layout.md).
+6. In `AGENTS.md`, write the mission and paste the block for the chosen method from `assets/optional/agents/`: `recompilation.md`, `reverse-engineering.md` or `clean-room.md`. Fill `.references/NOTES.md`. See [project-layout.md](references/project-layout.md).
 7. Run `py build.py test`. The skeleton builds and passes as generated, so a failure here is a toolchain problem worth fixing now.
 8. Prove the riskiest assumption with a small measured experiment before building features. [approach.md](references/approach.md) says which one that usually is.
 
@@ -91,7 +91,7 @@ To bring a project in line, compare it with this skill and report the difference
 | Linux and macOS (placeholder) | [linux-macos.md](references/linux-macos.md) |
 | Relay server, Worker, save sync | [worker.md](references/worker.md) |
 
-`assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets.
+`assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method.
 
 ## Keeping this skill current
 

@@ -83,4 +83,6 @@ Only real tests count: write "Untested" rather than assuming, and record the ver
 
 ### `AGENTS.md`
 
+One common base from the scaffold, plus one block for the method from `assets/optional/agents/`. Project-specific rules, such as architecture boundaries, go in their own section. In an existing project, add only the missing rules and keep its wording.
+
 A skill loads only when it seems relevant, so non-negotiable rules must be here and enforced in CI. Machine-specific paths do not belong in it: `build.py info` detects them.
