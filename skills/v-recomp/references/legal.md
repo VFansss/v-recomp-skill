@@ -24,8 +24,8 @@ A few in-game screenshots at native resolution are acceptable for the README. Lo
 ## Enforcement
 
 `tools/publish_check.py` reads `config/publish_check.json` and works in two modes:
-- `build.py publish-check` scans tracked and non-ignored files. `build.py test` runs it first.
-- `build.py publish-check dist/x.zip` scans built folders and archives, including the contents of APKs and zips.
+- `build.py verify legal` scans tracked and non-ignored files. `build.py verify all` runs it first.
+- `build.py verify legal dist/x.zip` scans built folders and archives, including the contents of APKs and zips.
 
 The second mode matters because outputs are gitignored: a repository scan passes even when the bundle about to be uploaded contains game data. Run it in CI on exactly what gets uploaded.
 

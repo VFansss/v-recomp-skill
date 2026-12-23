@@ -103,7 +103,7 @@ All public APKs must be signed with the same release key, or users cannot update
 
 The owner creates the key and sets the secrets. Do not ask for passwords in chat. Set this up **before the first public APK**: changing key later costs users their saves.
 
-Before upload, run `build.py publish-check <apk>`.
+Before upload, run `build.py verify legal <apk>`.
 
 ## Before the first public APK
 
@@ -115,7 +115,7 @@ Do not publish until every line is checked. hell2k reached its 1.0.0 preparation
 - [ ] `*.jks` and `*.keystore` are in `.gitignore`.
 - [ ] The keystore and passwords have an offline backup.
 - [ ] A tag without signing secrets fails. A manual run may build an unsigned APK for inspection.
-- [ ] Licenses are inside the APK, and `publish-check` passes on it.
+- [ ] Licenses are inside the APK, and `verify legal` passes on it.
 - [ ] `aapt dump badging <apk>` shows the right `versionName`, `versionCode` and ABIs. The build log can be right while the APK is not.
 - [ ] It works with 16 KB memory pages: NDK 28 or later, then `zipalign -c -P 16 -v 4 <apk>`.
 - [ ] Installed on a real phone, then **updated** with a newer build signed with the same key: saves are still there.

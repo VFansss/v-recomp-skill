@@ -13,7 +13,7 @@ A long-lived branch such as `dev` or `release/1.x` is acceptable when it solves 
 The release workflow joins two lists:
 
 1. GitHub's generated notes: merged pull requests and new contributors.
-2. `build.py release-notes <tag>`: whatever reached `master` without a pull request since the previous tag, grouped by Conventional Commit type, including branches merged locally.
+2. `build.py project release-notes <tag>`: whatever reached `master` without a pull request since the previous tag, grouped by Conventional Commit type, including branches merged locally.
 
 It recognises pull requests by GitHub's default subjects, `Merge pull request #N` and `title (#N)`. Use merge or squash and keep those subjects: a rebase merge leaves neither, so its commits appear in both lists.
 
@@ -63,7 +63,7 @@ Workflows are named `CI`, `Deploy Web` and `Release`. Job IDs are verb-object an
 The search for game data is a step with "legal check" in its name, so its result is visible at a glance. It runs in three places, because each sees different files:
 
 1. First step of `check-ci` and `check-release`, on the repository. If it fails, no build starts.
-2. In each build job, on what that job produced, before the upload. For desktop, `build.py package` does it.
+2. In each build job, on what that job produced, before the upload. For desktop, `build.py build package` does it.
 3. In `publish-release`, on the final downloaded packages.
 
 It is a step rather than a job because it takes seconds and already blocks everything after it. See [legal.md](legal.md) for the rules it applies.
@@ -76,7 +76,7 @@ One job per platform, plus one fast check in front. Every job starts a clean mac
 
 - Workflows call `build.py`; logic does not live in YAML.
 - `permissions: contents: read` by default, widened only on the job that publishes.
-- Deploy the artifact that was tested, do not rebuild it.
+- Deploy the artifact that was tested, do not rebuild it. Several small steps are welcome: build jobs upload their files, a later job downloads, checks and publishes them. `needs` orders jobs in one workflow; `workflow_run` with the `run-id` of the first one links two workflows.
 - A platform that does not work yet may be marked `continue-on-error`, with a comment saying what is broken. Do not list it as supported meanwhile.
 - Before adding workflows, check that each action is at its current major version. GitHub retires old Node runtimes, and versions copied from an older project are often behind.
 - Pin the Emscripten version. `latest` breaks builds with no change in the repository.
@@ -118,7 +118,7 @@ When builds get slow, add ccache and a dependency-source cache as in smashset-fo
       - name: Build
         run: python build.py build web
       - name: Legal check (no game data in the site)
-        run: python build.py publish-check build/web/site
+        run: python build.py verify legal build/web/site
       - uses: actions/upload-artifact@v7
         if: github.ref == 'refs/heads/master'
         with:
@@ -140,7 +140,7 @@ Stage only the files to publish in `site/`; do not upload a whole build folder. 
 
 Only when the owner asks:
 1. Bump `VERSION` through a pull request.
-2. On the merged `master` commit: `py build.py test`, then `py build.py check-version vX.Y.Z`.
+2. On the merged `master` commit: `py build.py verify all`, then `py build.py project check-version vX.Y.Z`.
 3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 The workflow refuses a tag that does not match `VERSION` or is not on `master`. A `-rc.1` style suffix publishes a pre-release.

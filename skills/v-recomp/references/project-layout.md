@@ -87,4 +87,4 @@ One common base from the scaffold, plus one block for the method from `assets/op
 
 `minimal.md` is an extra block for projects that are small on purpose. There, also skip the default documents and folders that are not needed yet; the fixed rules still apply. Without that explicit choice, leave agents more freedom and do not impose it.
 
-A skill loads only when it seems relevant, so non-negotiable rules must be here and enforced in CI. Machine-specific paths do not belong in it: `build.py info` detects them.
+A skill loads only when it seems relevant, so non-negotiable rules must be here and enforced in CI. Machine-specific paths do not belong in it: `build.py project info` detects them.

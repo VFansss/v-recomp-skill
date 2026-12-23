@@ -25,13 +25,13 @@ jobs:
         with:
           python-version: "3.13"
       - name: Legal check (no game data in the repository)
-        run: python build.py publish-check
+        run: python build.py verify legal
       - name: Tag matches VERSION and is on master
         if: github.ref_type == 'tag'
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          python build.py check-version "$TAG"
+          python build.py project check-version "$TAG"
           git merge-base --is-ancestor HEAD origin/master \
             || { echo "::error::$TAG is not on master"; exit 1; }
 
@@ -51,9 +51,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
       - name: Build and test
-        run: python build.py test
+        run: python build.py verify all
       - name: Package (includes the legal check on its contents)
-        run: python build.py package
+        run: python build.py build package
       - uses: actions/upload-artifact@v7
         with:
           name: package-${{ runner.os }}
@@ -80,7 +80,7 @@ jobs:
           path: packages
           merge-multiple: true
       - name: Legal check (no game data in the packages)
-        run: python build.py publish-check packages
+        run: python build.py verify legal packages
       - name: Checksums
         run: cd packages && sha256sum * > SHA256SUMS.txt
       - name: Create release
@@ -94,6 +94,6 @@ jobs:
             printf 'These packages contain no game files. You need your own legally obtained copy of the game.\n\n'
             gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body
             printf '\n'
-            python build.py release-notes "$TAG"
+            python build.py project release-notes "$TAG"
           } > notes.md
           gh release create "$TAG" packages/* --verify-tag --title "$TAG" --notes-file notes.md "${flags[@]}"

@@ -1,8 +1,13 @@
-"""Tests for build.py: menu, server ranges, release helpers."""
+"""Tests for build.py: commands, menu, workflows, server ranges, release helpers."""
 
+import contextlib
+import io
+import re
+import shlex
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -11,15 +16,51 @@ import build  # noqa: E402
 
 
 class BuildCliTests(unittest.TestCase):
-    def test_every_menu_entry_is_a_valid_command(self) -> None:
-        for label, argv in build.MENU:
-            self.assertTrue(hasattr(build.build_parser().parse_args(argv), "func"), label)
+    def test_commands_are_ordered_and_chains_use_existing_ones(self) -> None:
+        parser = build.build_parser()
+        for category, commands in build.COMMANDS.items():
+            chains = [bool(c.chain) for c in commands]
+            self.assertEqual(chains, sorted(chains), f"{category}: chains go last")
+            self.assertLess(sum(c.menu for c in commands), 10, f"{category}: two-digit numbers end at 9")
+            for command in commands:
+                self.assertNotEqual(bool(command.func), bool(command.chain), command.name)
+                for step in command.chain:
+                    parser.parse_args(step.split())
 
     def test_menu_dispatches_and_quits(self) -> None:
-        answers = iter(["nope", "1", "q"])
+        answers = iter(["nope", "1", "19", "11", "q"])
         calls: list[list[str]] = []
-        build.run_menu(lambda _: next(answers), lambda argv: calls.append(argv) or 0)
-        self.assertEqual(calls, [build.MENU[0][1]])
+        with contextlib.redirect_stdout(io.StringIO()):
+            build.run_menu(lambda _: next(answers), lambda argv: calls.append(argv) or 0)
+        self.assertEqual(calls, [["build", "desktop"]])
+
+    def test_chain_stops_at_the_first_failure(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.object(build, "main", side_effect=[0, 3]) as steps:
+            self.assertEqual(build.run_chain(["a b", "c d", "e f"]), 3)
+        self.assertEqual(steps.call_count, 2)
+
+    def test_a_category_alone_is_not_a_success(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(build.main(["verify"]), 2)
+
+    def test_workflows_use_existing_commands(self) -> None:
+        parser = build.build_parser()
+        for path in sorted((ROOT / ".github").rglob("*.yml")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                match = re.search(r"python3? build\.py ([^|&;>#]+)", line)
+                if match and not line.lstrip().startswith("#"):
+                    with self.subTest(file=path.name, line=line.strip()):
+                        try:
+                            parser.parse_args(shlex.split(match[1]))
+                        except SystemExit:
+                            self.fail("build.py does not accept this command")
+
+    def test_bump(self) -> None:
+        self.assertEqual(build.bumped("1.2.3", "patch"), "1.2.4")
+        self.assertEqual(build.bumped("1.2.3", "minor"), "1.3.0")
+        with self.assertRaises(build.ToolError):
+            build.bumped("1.2.3-rc.1", "patch")
 
     def test_ranges(self) -> None:
         cases = {"bytes=0-9": (0, 9), "bytes=90-": (90, 99), "bytes=-10": (90, 99), "bytes=5-500": (5, 99),
@@ -28,8 +69,8 @@ class BuildCliTests(unittest.TestCase):
             self.assertEqual(build.parse_range(header, 100), expected, header)
 
     def test_version_gate(self) -> None:
-        self.assertEqual(build.main(["check-version", f"v{build.project_version()}"]), 0)
-        self.assertEqual(build.main(["check-version", "v999.0.0"]), 1)
+        self.assertEqual(build.main(["project", "check-version", f"v{build.project_version()}"]), 0)
+        self.assertEqual(build.main(["project", "check-version", "v999.0.0"]), 1)
 
     def test_stable_release_skips_prerelease_tags(self) -> None:
         tags = ["v1.0.0", "v1.0.0-rc.1", "v0.9.0"]
@@ -47,9 +88,9 @@ class BuildCliTests(unittest.TestCase):
 
     def test_building_guide_covers_every_command(self) -> None:
         guide = (ROOT / "BUILDING.md").read_text(encoding="utf-8")
-        commands = next(a for a in build.build_parser()._actions if a.dest == "command").choices
-        for command in commands:
-            self.assertIn(f"build.py {command}", guide, f"document '{command}' in BUILDING.md")
+        for category, commands in build.COMMANDS.items():
+            for command in commands:
+                self.assertRegex(guide, rf"build\.py {category} {command.name}[ `]", "document it in BUILDING.md")
         self.assertIn("(BUILDING.md)", (ROOT / "README.md").read_text(encoding="utf-8"))
 
 

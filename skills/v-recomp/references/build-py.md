@@ -2,10 +2,12 @@
 
 One command for people, agents and CI. If CI does something `build.py` cannot, a developer cannot reproduce a CI failure.
 
+What it must do, and why, is in [build-py-spec.md](build-py-spec.md). This page is about writing it.
+
 ## Contract
 
 - Python 3.11+, standard library only.
-- No arguments opens a numbered menu; every entry is also a subcommand, and a test checks that each one parses.
+- One table, `COMMANDS`, generates the menu, the help and the command line. Tests check the order, the chains, `BUILDING.md` and the commands written in the workflows.
 - Expected failures raise `ToolError` with a message that says how to fix them. No tracebacks for a missing tool.
 - Tools are found through `PATH`, then environment variables, then usual install folders. Never hardcode one machine's path.
 - Subprocesses get argument lists, never shell strings.
@@ -15,23 +17,17 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 
 ## Commands
 
-| Command | In template | Purpose |
-| --- | :-: | --- |
-| `info` | yes | Detected tools, versions, presets |
-| `build [preset]` | yes | Configure and build |
-| `test` | yes | publish-check, Python tests, native build, C++ tests |
-| `publish-check [paths]` | yes | Look for game data in the repo or in built artifacts |
-| `package` | yes | Install, check, zip into `dist/` |
-| `serve [--lan]` | yes | Static server with COOP/COEP and HTTP Range |
-| `check-version`, `release-notes` | yes | Used by the release workflow |
-| `setup` | add | Fetch pinned frameworks, apply `patches/`, build host tools |
-| `extract` | add | Unpack the player's copy into `work/` |
-| `recomp` | add | Generate code into `work/generated/` |
-| `run`, `dev` | add | Launch the app; live-reload web server |
+| Category | In template | Add when needed |
+| --- | --- | --- |
+| `build` | `desktop`, `desktop-debug`, `package`; chain `release` | `web`, `android`, `code` (generated code into `work/generated/`), the project's variants |
+| `run` | `desktop`, `web` (out of the menu until there is a web target); chain `build-desktop` | `dev` (live reload), `relay`; chain `build-web` |
+| `install` | `tools` | `frameworks` (fetch pinned ones, apply `patches/`, build host tools), `game` (unpack the player's copy into `work/`) |
+| `verify` | `legal`, `python`, `cpp`; chain `all` | `server`, `browser` |
+| `project` | `info`, `bump-patch`, `bump-minor`; `check-version` and `release-notes` for workflows | `icons`, `sync` |
 
-`setup` must be safe to run twice: detect patches already applied, and fail clearly when a patch does not apply. Create patches with `git format-patch`: `git am` refuses the output of a plain `git diff`, and PowerShell's `>` makes it UTF-16. Test that every patch starts with `From:` and `Subject:` lines and has no UTF-16 mark, and try the series on a fresh clone before pushing.
+`install frameworks` must be safe to run twice: detect patches already applied, and fail clearly when a patch does not apply. Create patches with `git format-patch`: `git am` refuses the output of a plain `git diff`, and PowerShell's `>` makes it UTF-16. Test that every patch starts with `From:` and `Subject:` lines and has no UTF-16 mark, and try the series on a fresh clone before pushing.
 
-`serve` and `dev`, when they start more than one process:
+`run web` and `run dev`, when they start more than one process:
 - check first that every port is free, and say which one is busy and what uses it. On Windows Python's `http.server` **shares a busy port without an error**, and either server may answer: set `allow_reuse_address = False`, as the template does;
 - print the address only when the page is ready, and again after each rebuild;
 - mark each line with the program it comes from, and replace characters the console cannot print;

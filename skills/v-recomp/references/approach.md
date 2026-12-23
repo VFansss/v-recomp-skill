@@ -29,7 +29,7 @@ For a reimplementation, it is usually determinism: a fixed-timestep core that re
 - A platform-free core, testable without a window, and a thin SDL3 host. No OS headers in the core.
 - Several execution modes behind one runtime: interpreter as reference and fallback, JIT for public speed, AOT for local speed. Code the AOT or JIT cannot handle falls back to the interpreter instead of halting.
 - Verify JIT output against the interpreter bit for bit in automated tests.
-- Pin framework commits. Keep changes to them as ordered files in `patches/`, applied by `build.py setup`.
+- Pin framework commits. Keep changes to them as ordered files in `patches/`, applied by `build.py install frameworks`.
 - For a second game on the same platform, share the host code and keep only a small adapter per game. Copying it was tried by others and regretted: see [psp.md](knowledge/psp.md#a-second-game).
 - The core reports error **codes**; the interface turns them into text. Translations and tests then do not depend on each other.
 - Game-specific hooks live in a profile folder and verify the game version (known bytes at known addresses) before patching anything.

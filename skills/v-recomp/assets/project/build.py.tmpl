@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""@@TITLE@@ orchestrator: build, test, serve, package (Python 3 stdlib only, no WSL2, no Bash).
+"""@@TITLE@@: one program to build, run, install, verify (Python 3 stdlib only, no WSL2, no Bash).
 
-Run without arguments for an interactive menu. Every menu entry is also a subcommand; see --help.
+  build.py                       menu with every command
+  build.py <category> <command>  run one command, for example: build.py run desktop
+
+To add a command, write its function and add one line to COMMANDS. Menu, help and tests follow.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import functools
 import http.server
 import json
@@ -19,6 +23,7 @@ import socket
 import subprocess
 import sys
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
@@ -27,6 +32,7 @@ BUILD_DIR = ROOT / "build"
 DIST_DIR = ROOT / "dist"
 NAME = "@@NAME@@"
 SERVE_PORT = 8080
+SYSTEM = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}.get(platform.system(), "unknown")
 
 sys.path.insert(0, str(ROOT / "tools"))
 import publish_check  # noqa: E402
@@ -40,18 +46,13 @@ class ToolError(RuntimeError):
 
 # ---- tools & processes ---------------------------------------------------------------------
 
-TOOL_HINTS = {
-    "git": "install Git (https://git-scm.com)",
-    "cmake": "install CMake 3.24+ (https://cmake.org)",
-    "ctest": "install CMake 3.24+ (https://cmake.org)",
-    "ninja": "install Ninja (https://ninja-build.org)",
-}
+TOOL_HINT = "run 'build.py install tools'"
 
 
 def tool(name: str) -> str:
     found = shutil.which(name)
     if not found:
-        raise ToolError(f"'{name}' not found: {TOOL_HINTS.get(name, 'install it and retry')}")
+        raise ToolError(f"'{name}' not found: {TOOL_HINT}")
     return found
 
 
@@ -88,6 +89,22 @@ def cmd_check_version(args: argparse.Namespace) -> int:
     if args.tag != expected:
         raise ToolError(f"tag '{args.tag}' does not match VERSION ('{expected}')")
     print(f"[build.py] {args.tag} matches VERSION.")
+    return 0
+
+
+def bumped(version: str, part: str) -> str:
+    if "-" in version:
+        raise ToolError(f"VERSION is the pre-release '{version}': edit the file by hand")
+    major, minor, patch = map(int, version.split("."))
+    return f"{major}.{minor + 1}.0" if part == "minor" else f"{major}.{minor}.{patch + 1}"
+
+
+def cmd_bump(part: str) -> int:
+    """Minor or patch. Major is the owner's decision, made by hand."""
+    old = project_version()
+    new = bumped(old, part)
+    (ROOT / "VERSION").write_text(new + "\n", encoding="utf-8", newline="\n")
+    print(f"[build.py] VERSION: {old} -> {new}")
     return 0
 
 
@@ -143,7 +160,7 @@ def cmd_release_notes(args: argparse.Namespace) -> int:
     return 0
 
 
-# ---- build, test, package ------------------------------------------------------------------
+# ---- build ---------------------------------------------------------------------------------
 
 def preset_names() -> list[str]:
     presets = json.loads((ROOT / "CMakePresets.json").read_text(encoding="utf-8"))
@@ -151,62 +168,80 @@ def preset_names() -> list[str]:
 
 
 def build_preset(preset: str, jobs: int = 0) -> Path:
-    if preset not in preset_names():
-        raise ToolError(f"unknown preset '{preset}' (available: {', '.join(preset_names())})")
     tool("ninja")
     run([tool("cmake"), "--preset", preset])
     run([tool("cmake"), "--build", str(BUILD_DIR / preset), *(["-j", str(jobs)] if jobs else [])])
     return BUILD_DIR / preset
 
 
-def cmd_build(args: argparse.Namespace) -> int:
-    build_preset(args.preset, args.jobs)
-    return 0
+def desktop_program(preset: str = "native") -> Path:
+    return BUILD_DIR / preset / (f"{NAME}.exe" if os.name == "nt" else NAME)
 
 
-def cmd_publish_check(args: argparse.Namespace) -> int:
-    return publish_check.main(args.paths)
-
-
-def cmd_test(args: argparse.Namespace) -> int:
-    if publish_check.main([]) != 0:
-        return 1
-    run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"])
-    if args.no_native:
-        print("[build.py] native C++ tests SKIPPED (--no-native).")
-        return 0
-    out = build_preset("native")
-    run([tool("ctest"), "--test-dir", str(out), "--output-on-failure", "--no-tests=error"])
+def cmd_build_desktop(args: argparse.Namespace, preset: str = "native") -> int:
+    build_preset(preset, args.jobs)
+    print(f"[build.py] Built {desktop_program(preset)}")
     return 0
 
 
 def host_label() -> str:
-    system = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}.get(platform.system(), "unknown")
     machine = platform.machine().lower()
-    return f"{system}-{ {'amd64': 'x64', 'x86_64': 'x64', 'aarch64': 'arm64'}.get(machine, machine) }"
+    return f"{SYSTEM}-{ {'amd64': 'x64', 'x86_64': 'x64', 'aarch64': 'arm64'}.get(machine, machine) }"
 
 
-def cmd_package(_args: argparse.Namespace) -> int:
-    """Install the native build into dist/, check it for game data, then zip it."""
+def cmd_package(args: argparse.Namespace) -> int:
+    """Install the desktop build into dist/, check it for game data, then zip it.
+
+    It builds first so that it can never pack an old program; when nothing changed that takes a moment.
+    """
     if not (ROOT / "LICENSE").is_file():
         raise ToolError("LICENSE is missing: add it before packaging anything")
     label = f"{NAME}-{project_version()}-{host_label()}"
-    stage = DIST_DIR / label
+    stage, archive = DIST_DIR / label, DIST_DIR / f"{label}.zip"
+    archive.unlink(missing_ok=True)  # a failure below must not leave an older zip that looks new
     if stage.exists():
         shutil.rmtree(stage)
-    run([tool("cmake"), "--install", str(build_preset("native")), "--prefix", str(stage)])
+    run([tool("cmake"), "--install", str(build_preset("native", args.jobs)), "--prefix", str(stage)])
     if publish_check.main([str(stage)]) != 0:
         return 1
-    archive = DIST_DIR / f"{label}.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(stage.rglob("*")):
             if path.is_file():
                 z.write(path, path.relative_to(DIST_DIR))
-    print(f"[build.py] {archive}")
+    print(f"[build.py] Packaged {archive}")
     return 0
 
 
-# ---- static server (COOP/COEP + HTTP Range) ------------------------------------------------
+# ---- verify --------------------------------------------------------------------------------
+
+def cmd_legal(args: argparse.Namespace) -> int:
+    return publish_check.main(args.paths)
+
+
+def cmd_python_tests(_args: argparse.Namespace) -> int:
+    run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"])
+    return 0
+
+
+def cmd_cpp_tests(args: argparse.Namespace) -> int:
+    out = build_preset("native", args.jobs)  # always: an old test program would pass for new code
+    run([tool("ctest"), "--test-dir", str(out), "--output-on-failure", "--no-tests=error"])
+    return 0
+
+
+# ---- run -----------------------------------------------------------------------------------
+
+def cmd_run_desktop(args: argparse.Namespace) -> int:
+    program = desktop_program()
+    if not program.is_file():
+        raise ToolError("no desktop build yet: use 'build.py run build-desktop'")
+    made = datetime.datetime.fromtimestamp(program.stat().st_mtime)
+    print(f"[build.py] Starting the build of {made:%Y-%m-%d %H:%M}")
+    run([str(program), *args.args])
+    return 0
+
+
+# Static server with COOP/COEP and HTTP Range.
 
 def parse_range(header: str, size: int) -> tuple[int, int] | None:
     """Single 'bytes=' range as inclusive (start, end), or None when it cannot be satisfied."""
@@ -283,7 +318,7 @@ def lan_addresses() -> list[str]:
     return sorted({str(i[4][0]) for i in infos if not str(i[4][0]).startswith("127.")})
 
 
-def cmd_serve(args: argparse.Namespace) -> int:
+def cmd_run_web(args: argparse.Namespace) -> int:
     folder = Path(args.dir).resolve()
     if not (folder / "index.html").is_file():
         raise ToolError(f"no index.html in {folder}: build the web target first or pass --dir")
@@ -307,7 +342,32 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
-# ---- info, menu, CLI -----------------------------------------------------------------------
+# ---- install & project ---------------------------------------------------------------------
+
+# Program -> how to install it on (windows, macos, linux with apt).
+TOOLS = {
+    "git": ("winget install Git.Git", "xcode-select --install", "sudo apt install git"),
+    "cmake": ("winget install Kitware.CMake", "brew install cmake", "sudo apt install cmake"),
+    "ninja": ("winget install Ninja-build.Ninja", "brew install ninja", "sudo apt install ninja-build"),
+}
+COMPILERS = ("g++", "clang++", "cl")
+COMPILER_HELP = ("winget install BrechtSanders.WinLibs.POSIX.UCRT", "xcode-select --install", "sudo apt install g++")
+
+
+def cmd_install_tools(_args: argparse.Namespace) -> int:
+    """Only shows the commands: changing the computer stays the person's choice."""
+    column = {"windows": 0, "macos": 1}.get(SYSTEM, 2)
+    missing = [(name, how[column]) for name, how in TOOLS.items() if not shutil.which(name)]
+    if not any(map(shutil.which, COMPILERS)):
+        missing.append(("C++ compiler", COMPILER_HELP[column]))
+    for name, how in missing:
+        print(f"[build.py] missing {name}: {how}")
+    if missing:
+        print("[build.py] Then open a new terminal, so that it sees the new programs.")
+        return 1
+    print("[build.py] Every required tool is installed.")
+    return 0
+
 
 def cmd_info(_args: argparse.Namespace) -> int:
     print(f"[build.py] {NAME} {project_version()} on {host_label()}")
@@ -318,68 +378,138 @@ def cmd_info(_args: argparse.Namespace) -> int:
     return 0
 
 
-MENU: list[tuple[str, list[str]]] = [
-    ("Build native release", ["build", "native"]),
-    ("Run all tests", ["test"]),
-    ("Check repository for game data", ["publish-check"]),
-    ("Package native build", ["package"]),
-    ("Tools and versions", ["info"]),
-]
+# ---- the commands --------------------------------------------------------------------------
+
+def jobs_option(p: argparse.ArgumentParser) -> None:
+    p.add_argument("-j", "--jobs", type=int, default=0, help="Parallel compile jobs (default: Ninja decides)")
+
+
+def program_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("args", nargs="*", help="Passed to the program; put -- before options")
+
+
+def web_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--dir", default=str(BUILD_DIR / "web"))
+    p.add_argument("--port", type=int, default=SERVE_PORT)
+    p.add_argument("--lan", action="store_true", help="Let other devices on the network connect")
+
+
+def paths_argument(p: argparse.ArgumentParser) -> None:
+    p.add_argument("paths", nargs="*", help="Built folders or archives (.zip, .apk) to inspect instead of the repo")
+
+
+def tag_argument(p: argparse.ArgumentParser) -> None:
+    p.add_argument("tag")
+
+
+@dataclass(frozen=True)
+class Command:
+    name: str
+    label: str
+    func: Callable[[argparse.Namespace], int] | None = None
+    options: Callable[[argparse.ArgumentParser], None] | None = None
+    chain: tuple[str, ...] = ()  # existing commands, run in order until one fails; used instead of func
+    menu: bool = True
+
+
+# The first digit of a menu number is the category, the second the position in it (at most nine).
+# In each category simple commands come first and chains last.
+COMMANDS: dict[str, list[Command]] = {
+    "build": [
+        Command("desktop", "Program for this computer", cmd_build_desktop, jobs_option),
+        Command("desktop-debug", "The same, for debugging",
+                functools.partial(cmd_build_desktop, preset="native-debug"), jobs_option),
+        Command("package", "Checked zip in dist/", cmd_package, jobs_option),
+        Command("release", "All checks, then the zip", chain=("verify all", "build package")),
+    ],
+    "run": [
+        Command("desktop", "Start the desktop build", cmd_run_desktop, program_args),
+        # Show it in the menu, and add its build and "build-web", when the project has a web target.
+        Command("web", "Serve the web build", cmd_run_web, web_options, menu=False),
+        Command("build-desktop", "Build, then start", chain=("build desktop", "run desktop")),
+    ],
+    "install": [
+        Command("tools", "Find missing tools and how to get them", cmd_install_tools),
+    ],
+    "verify": [
+        Command("legal", "No game data in the repository", cmd_legal, paths_argument),
+        Command("python", "Python tests", cmd_python_tests),
+        Command("cpp", "C++ tests (compiles them first)", cmd_cpp_tests, jobs_option),
+        Command("all", "Everything above", chain=("verify legal", "verify python", "verify cpp")),
+    ],
+    "project": [
+        Command("info", "Versions and detected tools", cmd_info),
+        Command("bump-patch", "VERSION: next fix", lambda _args: cmd_bump("patch")),
+        Command("bump-minor", "VERSION: next feature", lambda _args: cmd_bump("minor")),
+        # For the release workflow.
+        Command("check-version", "Fail unless a tag matches VERSION", cmd_check_version, tag_argument, menu=False),
+        Command("release-notes", "Changes pushed without a pull request", cmd_release_notes, tag_argument, menu=False),
+    ],
+}
+
+
+def run_chain(steps: Sequence[str]) -> int:
+    for i, step in enumerate(steps, 1):
+        print(f"[build.py] === {i}/{len(steps)}: {step} ===", flush=True)
+        code = main(step.split())
+        if code != 0:
+            print(f"[build.py] Stopped at '{step}'.", file=sys.stderr)
+            return code
+    return 0
+
+
+# ---- menu & command line -------------------------------------------------------------------
+
+def menu_entries() -> dict[str, tuple[str, Command]]:
+    """Number -> (category, command)."""
+    return {f"{digit}{position}": (category, command)
+            for digit, (category, commands) in enumerate(COMMANDS.items(), 1)
+            for position, command in enumerate((c for c in commands if c.menu), 1)}
+
+
+def print_menu() -> None:
+    print(f"\n=== {NAME} {project_version()} ===")
+    current, in_chains = "", False
+    for number, (category, command) in menu_entries().items():
+        if category != current:
+            print(f"\n  {category.upper()}")
+            current, in_chains = category, False
+        if command.chain and not in_chains:
+            print("      --")
+            in_chains = True
+        print(f"  {number}  {command.label:<40} build.py {category} {command.name}")
+    print("\n   q  Quit")
 
 
 def run_menu(input_fn: Callable[[str], str] = input, dispatch: Callable[[list[str]], int] | None = None) -> int:
     dispatch = dispatch or main
     while True:
-        print(f"\n=== {NAME} ===")
-        for i, (label, argv) in enumerate(MENU, 1):
-            print(f"  {i}. {label:<36} build.py {' '.join(argv)}")
-        print("  q. Quit")
+        print_menu()
         try:
             choice = input_fn("> ").strip().lower()
         except (EOFError, KeyboardInterrupt):
             return 0
         if choice in ("q", "quit", "exit", ""):
             return 0
-        if choice.isdigit() and 1 <= int(choice) <= len(MENU):
-            dispatch(MENU[int(choice) - 1][1])
+        entry = menu_entries().get(choice)
+        if entry:
+            dispatch([entry[0], entry[1].name])
         else:
             print("Pick a number from the list, or q.")
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="build.py", description=f"{NAME} orchestrator (no arguments: menu)")
-    sub = parser.add_subparsers(dest="command")
-
-    p = sub.add_parser("build", help="Configure and build a CMake preset")
-    p.add_argument("preset", nargs="?", default="native")
-    p.add_argument("-j", "--jobs", type=int, default=0)
-    p.set_defaults(func=cmd_build)
-
-    p = sub.add_parser("test", help="publish-check + Python tests + native build and C++ tests")
-    p.add_argument("--no-native", action="store_true", help="Skip the C++ part (machines without a compiler)")
-    p.set_defaults(func=cmd_test)
-
-    p = sub.add_parser("publish-check", help="Fail if game data is in the repo, or in the given folders/archives")
-    p.add_argument("paths", nargs="*", help="Built folders or archives (.zip, .apk) to inspect instead of the repo")
-    p.set_defaults(func=cmd_publish_check)
-
-    sub.add_parser("package", help="Build, check and zip the native release").set_defaults(func=cmd_package)
-
-    p = sub.add_parser("serve", help="Serve a web build with COOP/COEP and HTTP Range")
-    p.add_argument("--dir", default=str(BUILD_DIR / "web"))
-    p.add_argument("--port", type=int, default=SERVE_PORT)
-    p.add_argument("--lan", action="store_true", help="Listen on every interface")
-    p.set_defaults(func=cmd_serve)
-
-    p = sub.add_parser("check-version", help="Fail unless a release tag matches VERSION")
-    p.add_argument("tag")
-    p.set_defaults(func=cmd_check_version)
-
-    p = sub.add_parser("release-notes", help="Markdown notes for commits pushed without a PR")
-    p.add_argument("tag")
-    p.set_defaults(func=cmd_release_notes)
-
-    sub.add_parser("info", help="Detected tools and versions").set_defaults(func=cmd_info)
+    parser = argparse.ArgumentParser(prog="build.py", description=f"{NAME} (no arguments: menu)")
+    categories = parser.add_subparsers(dest="category", metavar="category")
+    for category, commands in COMMANDS.items():
+        group = categories.add_parser(category, help=", ".join(c.name for c in commands))
+        names = group.add_subparsers(dest="command", metavar="command", required=True)
+        for command in commands:
+            text = f"{command.label} ({' + '.join(command.chain)})" if command.chain else command.label
+            p = names.add_parser(command.name, help=text, description=text)
+            if command.options:
+                command.options(p)
+            p.set_defaults(func=command.func or (lambda _args, steps=command.chain: run_chain(steps)))
     return parser
 
 
@@ -387,14 +517,22 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
-    args = build_parser().parse_args(argv)
-    if not args.command:
-        return run_menu()
+    argv = sys.argv[1:] if argv is None else argv
     try:
+        if not argv:
+            return run_menu()
+        if len(argv) == 1 and argv[0] in COMMANDS:
+            for command in COMMANDS[argv[0]]:
+                print(f"  build.py {argv[0]} {command.name:<16} {command.label}")
+            return 2  # nothing was done: a workflow that forgot the name must not pass
+        args = build_parser().parse_args(argv)
         return args.func(args)
     except ToolError as exc:
         print(f"[build.py] {exc}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("\n[build.py] Interrupted.", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":

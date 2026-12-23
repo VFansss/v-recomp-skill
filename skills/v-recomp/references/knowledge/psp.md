@@ -35,7 +35,7 @@ Clone the useful ones into `.references/`. The commit is the one studied for hel
 player's ISO -> executable -> interpreter / JIT / local AOT -> system calls (HLE) -> graphics, audio, input -> SDL3 or browser
 ```
 
-- PSPRecomp is pinned to a commit; fixes are ordered files in `patches/`, applied with `git am --3way` by `build.py setup`.
+- PSPRecomp is pinned to a commit; fixes are ordered files in `patches/`, applied with `git am --3way` by `build.py install frameworks`.
 - The public build contains the interpreter and the JIT, never code generated from the game. AOT is for the player's own machine.
 - Most work on a new game is in system calls and graphics, not in the CPU.
 

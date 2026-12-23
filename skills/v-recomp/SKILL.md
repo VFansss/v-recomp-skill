@@ -60,7 +60,7 @@ Tell the user about any difference that changes the work, and do not switch sile
 4. Run `git init -b master`, add `LICENSE` with the full license text, and put the local game copy under `.references/`.
 5. Fill `config/publish_check.json` from the real game files before the first commit.
 6. In `AGENTS.md`, write the mission and paste the block for the chosen method from `assets/optional/agents/`: `recompilation.md`, `reverse-engineering.md` or `clean-room.md`. Add `minimal.md` only if the owner wants a deliberately small, KISS project. Fill `.references/NOTES.md`. See [project-layout.md](references/project-layout.md).
-7. Run `py build.py test`. The skeleton builds and passes as generated, so a failure here is a toolchain problem worth fixing now.
+7. Run `py build.py verify all`. The skeleton builds and passes as generated, so a failure here is a toolchain problem worth fixing now.
 8. Prove the riskiest assumption with a small measured experiment before building features. [approach.md](references/approach.md) says which one that usually is.
 
 9. When the GitHub repository exists, get the owner to enable the protections in [github-protection.md](references/github-protection.md), and keep reminding them until it is done. Fill in the repository page as described in [ci-release.md](references/ci-release.md).
@@ -85,7 +85,7 @@ To bring a project in line, compare it with this skill and report the difference
 | **Clean room**: rewriting a game only by observing it | [knowledge/clean-room.md](references/knowledge/clean-room.md) |
 | Recognising the player's edition, hashes, finding and importing their files | [player-files.md](references/player-files.md) |
 | Folders, `.references/`, which documents to write and where | [project-layout.md](references/project-layout.md) |
-| Adding or changing `build.py` commands and presets | [build-py.md](references/build-py.md) |
+| Adding or changing `build.py` commands and presets | [build-py-spec.md](references/build-py-spec.md) for the rules, [build-py.md](references/build-py.md) for how |
 | Branches, changelog, CI, releases, Pages deploy, versioning, GitHub page (topics, social preview) | [ci-release.md](references/ci-release.md) |
 | GitHub rulesets, secret blocking, what agents must not bypass | [github-protection.md](references/github-protection.md) |
 | Browser build, storage, threads | [web.md](references/web.md) |

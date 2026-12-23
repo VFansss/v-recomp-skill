@@ -1,25 +1,56 @@
 # Building @@TITLE@@
 
-Everything goes through `build.py`. Run it without arguments for a menu, or with `--help` for all options. Commands below use `py` (Windows); on macOS and Linux use `python3`.
+Everything goes through `build.py`: run it without arguments for a menu, or as `build.py <category> <command>`. A category alone lists its commands, and `--help` after a command shows its options. Commands below use `py` (Windows); on macOS and Linux use `python3`.
 
 ## Requirements
 
 - Python 3.11+, Git, CMake 3.24+, Ninja
 - A C++20 compiler: GCC, Clang or MSVC
 
-`py build.py info` shows what is installed and what is missing.
+`py build.py install tools` says what is missing and how to install it.
 
 ## Commands
 
+### Build
+
 | Command | Purpose |
 | --- | --- |
-| `py build.py info` | Detected tools, versions and presets |
-| `py build.py build native` | Release build for this machine, in `build/native/` (`native-debug` for debugging) |
-| `py build.py test` | Game-data check, Python tests, native build and C++ tests |
-| `py build.py publish-check [paths]` | Look for game data in the repository, or in the given folders and archives |
-| `py build.py package` | Checked zip of the native build, in `dist/` |
-| `py build.py serve --dir <folder>` | Serve a web build locally (`--lan` for other devices) |
-| `py build.py check-version <tag>` | Check that a release tag matches `VERSION` |
-| `py build.py release-notes <tag>` | Changes that reached `master` without a pull request |
+| `py build.py build desktop` | Release build for this computer, in `build/native/` |
+| `py build.py build desktop-debug` | The same for debugging, in `build/native-debug/` |
+| `py build.py build package` | Checked zip of the desktop build, in `dist/` |
+| `py build.py build release` | `verify all`, then `build package` |
+
+### Run
+
+| Command | Purpose |
+| --- | --- |
+| `py build.py run desktop` | Start the desktop build that is there; it compiles nothing |
+| `py build.py run web [--dir <folder>]` | Serve a web build (`--port`, `--lan` for other devices) |
+| `py build.py run build-desktop` | `build desktop`, then `run desktop` |
+
+### Install
+
+| Command | Purpose |
+| --- | --- |
+| `py build.py install tools` | Missing tools and the command that installs each one |
+
+### Verify
+
+| Command | Purpose |
+| --- | --- |
+| `py build.py verify legal [paths]` | Look for game data in the repository, or in the given folders and archives |
+| `py build.py verify python` | Python tests |
+| `py build.py verify cpp` | Compile and run the C++ tests |
+| `py build.py verify all` | The three above, in order |
+
+### Project
+
+| Command | Purpose |
+| --- | --- |
+| `py build.py project info` | Versions and detected tools |
+| `py build.py project bump-patch` | Next `VERSION` for a fix |
+| `py build.py project bump-minor` | Next `VERSION` for a feature |
+| `py build.py project check-version <tag>` | Check that a release tag matches `VERSION` |
+| `py build.py project release-notes <tag>` | Changes that reached `master` without a pull request |
 
 No game data is needed to build or test.
