@@ -86,11 +86,11 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 ## F. Menu
 
-**F1. All commands are shown, divided by category**, with a title for each. Order never changes: simple ones first, chains at the end after a separator.
+**F1. All commands are shown, divided by category**, with a title for each. A last section, CHAINS, holds every command that joins steps or goes through more than one category, from the shortest to the longest: the further down, the more it does.
 
-**F2. A number starts the command, with no further questions.** The first digit is the category (1 build, 2 run, 3 install, 4 verify, 5 project), so adding a build does not change the numbers of the others. At most nine per category. Numbers are for the menu only: scripts and pipelines use names.
+**F2. A number starts the command, with no further questions.** The first digit is the section (1 build, 2 run, 3 install, 4 verify, 5 project, 6 chains), so adding a build does not change the numbers of the others. At most nine per section. Numbers are for the menu only: scripts and pipelines use names.
 
-**F3. Each entry shows its command**, so the menu teaches the command line. If a command also goes through **other categories**, its label starts with their names in capitals: `(BUILD +) C++ tests`, `(VERIFY +) Release builds`. `build.py` works this out from the steps, so it cannot be wrong.
+**F3. Labels are the job names of the pipeline**: `Build - Windows x64`, then `Build - Windows x64 + debug`, longer variants further down. Chains write the categories they go through in capitals, the result last: `BUILD + RUN - Windows x64`. `build.py` works them out from the steps, so they cannot be wrong. Each entry also shows its command, so the menu teaches the command line.
 
 **F4. The public version is always in the menu.** Obvious, and it has been forgotten.
 

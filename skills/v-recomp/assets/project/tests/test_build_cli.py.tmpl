@@ -17,23 +17,29 @@ import build  # noqa: E402
 
 
 class BuildCliTests(unittest.TestCase):
-    def test_commands_are_ordered_and_chains_use_existing_ones(self) -> None:
+    def test_chains_use_existing_commands(self) -> None:
         parser = build.build_parser()
         for category, commands in build.all_commands().items():
-            chains = [bool(c.chain) for c in commands]
-            self.assertEqual(chains, sorted(chains), f"{category}: chains go last")
-            self.assertLess(sum(c.menu for c in commands), 10, f"{category}: two-digit numbers end at 9")
             for command in commands:
                 self.assertNotEqual(bool(command.func), bool(command.chain), command.name)
                 for step in command.chain:
                     parser.parse_args(step.split())
 
-    def test_labels_name_the_other_categories(self) -> None:
+    def test_menu_puts_chains_last_and_longest_at_the_bottom(self) -> None:
+        sections = build.menu_sections()
+        self.assertEqual(list(sections), [*build.COMMANDS, "chains"])
+        lengths = [len(build.categories_of(*entry)) for entry in sections["chains"]]
+        self.assertEqual(lengths, sorted(lengths))
+        for title, entries in sections.items():
+            self.assertLess(len(entries), 10, f"{title}: two-digit numbers end at 9")
+            self.assertTrue(all(build.is_combined(c) == (title == "chains") for _, c in entries), title)
+
+    def test_labels_name_every_category(self) -> None:
         labels = {f"{category} {c.name}": build.full_label(category, c)
                   for category, commands in build.all_commands().items() for c in commands}
-        self.assertTrue(labels["run build-desktop"].startswith("(BUILD +) "))
-        self.assertTrue(labels["verify all"].startswith("(BUILD +) "), "through 'verify cpp'")
-        self.assertFalse(labels["build desktop"].startswith("("))
+        self.assertEqual(labels["build desktop"], f"Build - {build.DESKTOP}")
+        self.assertEqual(labels["run build-desktop"], f"BUILD + RUN - {build.DESKTOP}")
+        self.assertEqual(labels["verify all"], "BUILD + VERIFY - Everything", "it goes through 'verify cpp'")
 
     def test_build_groups_keep_private_and_public_apart(self) -> None:
         builds = [build.Command("web", "", print), build.Command("web-private", "", print, private=True)]

@@ -33,6 +33,10 @@ DIST_DIR = ROOT / "dist"
 NAME = "@@NAME@@"
 SERVE_PORT = 8080
 SYSTEM = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}.get(platform.system(), "unknown")
+MACHINE = platform.machine().lower()
+MACHINE = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64"}.get(MACHINE, MACHINE)
+# "Windows x64", "macOS ARM64": the names used in the pipeline.
+DESKTOP = f"{SYSTEM.capitalize().replace('Macos', 'macOS')} {MACHINE.replace('arm', 'ARM')}"
 
 sys.path.insert(0, str(ROOT / "tools"))
 import publish_check  # noqa: E402
@@ -185,8 +189,7 @@ def cmd_build_desktop(args: argparse.Namespace, preset: str = "native") -> int:
 
 
 def host_label() -> str:
-    machine = platform.machine().lower()
-    return f"{SYSTEM}-{ {'amd64': 'x64', 'x86_64': 'x64', 'aarch64': 'arm64'}.get(machine, machine) }"
+    return f"{SYSTEM}-{MACHINE}"
 
 
 def cmd_package(args: argparse.Namespace) -> int:
@@ -415,36 +418,36 @@ class Command:
     systems: tuple[str, ...] = ()  # systems that can build it, when not all: ("macos",)
 
 
-# The first digit of a menu number is the category, the second the position in it (at most nine).
-# In each category simple commands come first and chains last. The menu adds by itself
-# the other categories a command goes through: "(BUILD +) Start the desktop build".
+# A label is only the target: the menu writes the category in front, as in "Build - Windows x64", the
+# same name the job has in the pipeline. In each category put the longer variants further down.
+# Commands that join steps or categories go by themselves to the last section, CHAINS.
 COMMANDS: dict[str, list[Command]] = {
     "build": [
-        Command("desktop", "Program for this computer", cmd_build_desktop, jobs_option),
-        Command("desktop-debug", "The same, for debugging",
+        Command("desktop", DESKTOP, cmd_build_desktop, jobs_option),
+        Command("desktop-debug", f"{DESKTOP} + debug",
                 functools.partial(cmd_build_desktop, preset="native-debug"), jobs_option),
-        Command("package", "Checked zip in dist/", cmd_package, jobs_option),
+        Command("package", f"{DESKTOP} + package", cmd_package, jobs_option),
         # The chains "for-testing", "for-release" and "for-private" come from config/build-for.json.
     ],
     "run": [
-        Command("desktop", "Start the desktop build", cmd_run_desktop, program_args),
+        Command("desktop", DESKTOP, cmd_run_desktop, program_args),
         # Show it in the menu, and add its build and "build-web", when the project has a web target.
-        Command("web", "Serve the web build", cmd_run_web, web_options, menu=False),
-        Command("build-desktop", "Start the desktop build", chain=("build desktop", "run desktop")),
+        Command("web", "Web", cmd_run_web, web_options, menu=False),
+        Command("build-desktop", DESKTOP, chain=("build desktop", "run desktop")),
     ],
     "install": [
-        Command("tools", "Find missing tools and how to get them", cmd_install_tools),
+        Command("tools", "Find missing tools", cmd_install_tools),
     ],
     "verify": [
-        Command("legal", "No game data in the repository", cmd_legal, paths_argument),
+        Command("legal", "Legal check", cmd_legal, paths_argument),
         Command("python", "Python tests", cmd_python_tests),
         Command("cpp", "C++ tests", cmd_cpp_tests, jobs_option, also=("build",)),
-        Command("all", "All of the above", chain=("verify legal", "verify python", "verify cpp")),
+        Command("all", "Everything", chain=("verify legal", "verify python", "verify cpp")),
     ],
     "project": [
-        Command("info", "Versions and detected tools", cmd_info),
-        Command("bump-patch", "VERSION: next fix", lambda _args: cmd_bump("patch")),
-        Command("bump-minor", "VERSION: next feature", lambda _args: cmd_bump("minor")),
+        Command("info", "Info", cmd_info),
+        Command("bump-patch", "Version + fix", lambda _args: cmd_bump("patch")),
+        Command("bump-minor", "Version + feature", lambda _args: cmd_bump("minor")),
         # For the release workflow.
         Command("check-version", "Fail unless a tag matches VERSION", cmd_check_version, tag_argument, menu=False),
         Command("release-notes", "Changes pushed without a pull request", cmd_release_notes, tag_argument, menu=False),
@@ -457,9 +460,9 @@ COMMANDS: dict[str, list[Command]] = {
 BUILD_FOR = ROOT / "config" / "build-for.json"
 BUILD_FOR_LOCAL = ROOT / "config" / "build-for.local.json"  # gitignored; may change only "testing"
 GROUPS = {  # name -> (label, steps before the builds)
-    "testing": ("Testing builds", ()),
-    "release": ("Release builds", ("verify all",)),
-    "private": ("PRIVATE builds, never publish", ()),
+    "testing": ("Testing", ()),
+    "release": ("Release", ("verify all",)),
+    "private": ("PRIVATE, never publish", ()),
 }
 
 
@@ -514,9 +517,20 @@ def categories_of(category: str, command: Command) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def step_count(command: Command) -> int:
+    return sum(step_count(find_command(step)) for step in command.chain) or 1
+
+
+def is_combined(command: Command) -> bool:
+    return bool(command.chain or command.also)
+
+
 def full_label(category: str, command: Command) -> str:
-    others = [c.upper() for c in categories_of(category, command) if c != category]
-    return f"({' + '.join(others)} +) {command.label}" if others else command.label
+    """'Build - Web', or 'BUILD + RUN - Web' when combined. The last category is what you end up with."""
+    if not is_combined(command):
+        return f"{category.capitalize()} - {command.label}"
+    path = [c for c in categories_of(category, command) if c != category] + [category]
+    return f"{' + '.join(path).upper()} - {command.label}"
 
 
 def run_chain(steps: Sequence[str]) -> int:
@@ -537,26 +551,34 @@ def run_chain(steps: Sequence[str]) -> int:
 
 # ---- menu & command line -------------------------------------------------------------------
 
+def menu_sections() -> dict[str, list[tuple[str, Command]]]:
+    """Title -> (category, command). Combined commands are last, from the shortest to the longest."""
+    simple: dict[str, list[tuple[str, Command]]] = {}
+    combined: list[tuple[str, Command]] = []
+    for category, commands in all_commands().items():
+        shown = [(category, c) for c in commands if c.menu]
+        simple[category] = [e for e in shown if not is_combined(e[1])]
+        combined += [e for e in shown if is_combined(e[1])]
+    combined.sort(key=lambda e: (len(categories_of(*e)), step_count(e[1])))
+    return {**simple, "chains": combined}
+
+
 def menu_entries() -> dict[str, tuple[str, Command]]:
-    """Number -> (category, command)."""
-    return {f"{digit}{position}": (category, command)
-            for digit, (category, commands) in enumerate(all_commands().items(), 1)
-            for position, command in enumerate((c for c in commands if c.menu), 1)}
+    """Number -> (category, command). First digit: section. Second: position in it, at most nine."""
+    return {f"{digit}{position}": entry
+            for digit, entries in enumerate(menu_sections().values(), 1)
+            for position, entry in enumerate(entries, 1)}
 
 
 def print_menu() -> None:
+    sections = menu_sections()
+    width = max(len(full_label(*entry)) for entries in sections.values() for entry in entries)
     print(f"\n=== {NAME} {project_version()} ===")
-    current, in_chains = "", False
-    entries = {n: (c, command, full_label(c, command)) for n, (c, command) in menu_entries().items()}
-    width = max(len(label) for _, _, label in entries.values())
-    for number, (category, command, label) in entries.items():
-        if category != current:
-            print(f"\n  {category.upper()}")
-            current, in_chains = category, False
-        if command.chain and not in_chains:
-            print("      --")
-            in_chains = True
-        print(f"  {number}  {label:<{width}}  build.py {category} {command.name}")
+    for digit, (title, entries) in enumerate(sections.items(), 1):
+        if entries:
+            print(f"\n  {title.upper()}")
+        for position, (category, command) in enumerate(entries, 1):
+            print(f"  {digit}{position}  {full_label(category, command):<{width}}  build.py {category} {command.name}")
     print("\n   q  Quit")
 
 
