@@ -1,6 +1,6 @@
 ---
 name: v-recomp
-description: VFansss's method for cross-platform game recompilations, ports and engine reimplementations (Web, Windows, macOS, Linux, Android). Use it to start a new recomp or port, and whenever such a project needs its build.py, CMake presets, CI/release pipeline, GitHub Pages web build, Android build, Cloudflare Worker, .references folder, AGENTS.md, versioning or game-data hygiene set up, changed, reviewed or brought in line with the other projects, and whenever PSP recompilation, PSP-V-JIT, reverse engineering an old Windows game with REA or Ghidra, or a clean-room rewrite comes up, even if the user only says "new recomp", "nuovo recomp", "porting" or "fai come in hell2k / smashset".
+description: VFansss's method for cross-platform game recompilations, ports and engine reimplementations (Web, Windows, macOS, Linux, Android). Use it to start a new recomp or port, and whenever such a project needs its build.py, CMake presets, CI/release pipeline, GitHub Pages web build, Android build, Cloudflare Worker, .references folder, AGENTS.md, versioning or game-data hygiene set up, changed, reviewed or brought in line with the other projects, and whenever PSP recompilation, PSP-V-JIT, reverse engineering an old Windows game with REA or Ghidra, a clean-room rewrite, or making original 3D models or audio for a game comes up, even if the user only says "new recomp", "nuovo recomp", "porting" or "fai come in hell2k / smashset".
 license: MIT
 ---
 
@@ -91,14 +91,15 @@ To bring a project in line, compare it with this skill and report the difference
 | APK, signing, launcher, backup, checklist before the first public APK | [android.md](references/android.md) |
 | Linux and macOS (placeholder) | [linux-macos.md](references/linux-macos.md) |
 | Relay server, Worker, save sync | [worker.md](references/worker.md) |
+| Making original 3D models (Meshy, Blender), audio, large amounts of text | [original-assets.md](references/original-assets.md) |
 | Checking pictures, sound, browser or phone without a person; flaky or non-deterministic tests | [testing.md](references/testing.md) |
-| Shell traps on Windows, several agents or worktrees, large merges, **handoff** prompts | [working-with-agents.md](references/working-with-agents.md) |
+| Shell traps on Windows, several agents or worktrees, large merges, collecting lessons from sessions | [working-with-agents.md](references/working-with-agents.md) |
 
 `assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method.
 
 ## Keeping this skill current
 
-At the end of a milestone, ask what was learned that would help a different game. Start from the lessons marked **Reusable** in `docs/LEARNINGS.md`. Only those belong here; facts about one game stay in its `docs/LEARNINGS.md`. When several sessions or worktrees are about to close, use the [handoff prompts](references/working-with-agents.md#handoff-collecting-lessons-from-sessions) to collect their lessons first.
+At the end of a milestone, ask what was learned that would help a different game. Start from the lessons marked **Reusable** in `docs/LEARNINGS.md`. Only those belong here; facts about one game stay in its `docs/LEARNINGS.md`. When several sessions or worktrees are about to close, suggest `/v-braindump` in each and then `/v-recomp-learn` once: see [the handoff](references/working-with-agents.md#handoff-collecting-lessons-from-sessions).
 
 Where it goes: experience tied to a kind of game (a console, an old PC system, a method) in its file under `references/knowledge/`; anything valid for every project in the topic files. A new console gets a new file there, with the same outline as `psp.md`: reference repositories with commit, license and what to take; first steps; traps; measured results; what is not known yet. Add its row to the table above. When you check or change one of these files, update its "Last reviewed" date.
 

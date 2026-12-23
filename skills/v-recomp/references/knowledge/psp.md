@@ -77,7 +77,7 @@ Traps for anyone changing it, or writing another JIT:
 
 - **When a cold block goes to the interpreter, run one block and return.** If the interpreter keeps looping, hot inner loops never come back to the dispatcher and are never compiled.
 - A slow memory access inside a branch delay slot must resume from the **branch**, or the jump is lost. Keep the "branch taken" flag in a register used for nothing else.
-- **Cache size:** 4,096 blocks filled up during boot and menus. hell2k runs with 16,384 blocks, a threshold of 256 executions and 16 MB of ARM64 code. A default-constructed `JitConfig` still holds the old values (64 and 4,096): start from `jit_config()` and change only what you need.
+- **Cache size:** 4,096 blocks filled up during boot and menus. hell2k runs with 16,384 blocks, a threshold of 256 executions and 16 MB of ARM64 code. In copies made before 2026-12-23 a default-constructed `JitConfig` holds older, smaller values (64 and 4,096): there, start from `jit_config()` and change only what you need.
 - Check which code overlay is loaded outside the inner loops, and link blocks directly to each other.
 
 ## Traps

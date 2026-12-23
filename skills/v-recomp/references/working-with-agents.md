@@ -2,7 +2,7 @@
 
 *Last reviewed: 2026-12-23.*
 
-For agents working on these projects, often several at once, mostly on Windows. The last part is a set of prompts for turning finished sessions into lessons.
+For agents working on these projects, often several at once, mostly on Windows. The last part explains how to turn finished sessions into lessons.
 
 - [Shells on Windows](#shells-on-windows)
 - [Editing files from scripts](#editing-files-from-scripts)
@@ -10,6 +10,7 @@ For agents working on these projects, often several at once, mostly on Windows. 
 - [Merging large branches](#merging-large-branches)
 - [Acting outside the repository](#acting-outside-the-repository)
 - [Handoff: collecting lessons from sessions](#handoff-collecting-lessons-from-sessions)
+- [Making a skill visible to every agent](#making-a-skill-visible-to-every-agent)
 
 ## Shells on Windows
 
@@ -79,50 +80,16 @@ Look at the images a branch adds before committing the merge: screenshots can sh
 
 ## Handoff: collecting lessons from sessions
 
-Agents learn things that vanish when the session ends. Before closing worktrees, collect them in three steps. Prompts work in any language; replace `<...>`.
+What an agent learns vanishes when its session ends. Two commands, installed together with this skill, save it:
 
-### 1. To each agent, in its own worktree
+| Step | Command | Where |
+| --- | --- | --- |
+| 1 | `/v-braindump` | In **each** session that did real work, before closing it. Writes one file outside the repository. Works in any project |
+| 2 | `/v-recomp-learn` | Once, in any session. Reads all the files and updates this skill's source repository |
 
-```text
-Do not modify the repository. Create <temp folder>/handoffs/<project>/ and write
-handoff_<branch or role>.md there, with ONLY lessons about method from this session:
+If they are not installed, their text is in the source repository under [`skills/commands/`](https://github.com/VFansss/v-recomp-skill/tree/master/skills/commands): paste it as a normal prompt. The files are deleted only after the user has seen the result and agrees.
 
-- constraints of environment, hardware and infrastructure, and how you got round them;
-- architecture patterns, tools and conventions that worked;
-- verification: automated tests, debugging strategies, dead ends to avoid;
-- rules for coordinating agents and worktrees.
-
-Schematic, concise, reusable. Leave out generic software or Git advice. Keep concrete,
-non-obvious rules, real platform and toolchain bugs, and patterns you verified, with
-exact commands, error messages, versions and thresholds. Mark what you did not verify.
-No passwords, tokens or personal data.
-```
-
-`<temp folder>` is for example `C:\temp` on Windows or `/tmp` elsewhere. `/tmp` may be emptied at restart.
-
-### 2. To one agent, which reads them all
-
-If the lessons are about recomps and ports, they go into this skill:
-
-```text
-Use the v-recomp skill. Read every file in <temp folder>/handoffs/ and bring what is
-useful to other projects into the skill's source repository, following "Keeping this
-skill current".
-
-- Compare each point with what the skill already says. Extend or correct the existing
-  text; do not add a second version. If two sources disagree, check before choosing.
-- Keep commands, flags, thresholds and error messages exactly as written.
-- Leave out project names, local paths, private material and generic advice.
-- At the end, go through the handoffs again point by point: added, already present,
-  or left out and why.
-- Do not delete the handoffs. Show me the result and ask first.
-```
-
-For another subject, ask for a separate skill instead: `~/.agents/skills/<name>/` with a `SKILL.md` of at most 130 lines (name, description, cross-cutting rules, and when to read each reference) and two to four files by topic in `references/`. The same rules apply.
-
-A handoff is evidence from one session, not truth. Repeat cheap checks, and prefer current code to a number in a note.
-
-### 3. Make a skill visible to every agent
+## Making a skill visible to every agent
 
 Skills installed with `npx skills` are already linked. For one written by hand in `~/.agents/skills/`, Claude Code needs a link:
 

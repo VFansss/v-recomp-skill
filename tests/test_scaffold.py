@@ -54,5 +54,16 @@ class ScaffoldTests(unittest.TestCase):
         self.assertTrue((self.dest / "build.py").is_file())
 
 
+class SkillFileTests(unittest.TestCase):
+    def test_names_match_their_folders(self) -> None:
+        """Agents find a skill or command by its folder, and refuse it when the name differs."""
+        files = sorted((ROOT / "skills").rglob("SKILL.md"))
+        self.assertEqual([f.parent.name for f in files], ["v-braindump", "v-recomp-learn", "v-recomp"])
+        for f in files:
+            lines = f.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(lines[:2], ["---", f"name: {f.parent.name}"], f)
+            self.assertRegex(lines[2], r"^description: .{40,1024}$", f)
+
+
 if __name__ == "__main__":
     unittest.main()

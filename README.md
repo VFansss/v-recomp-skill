@@ -7,10 +7,10 @@ It is opinionated: it records what worked in [hell2k](https://github.com/VFansss
 ## Install
 
 ```
-npx skills add VFansss/v-recomp-skill -g -a claude-code -a codex -a antigravity
+npx skills add VFansss/v-recomp-skill --skill '*' -g -a claude-code -a codex -a antigravity
 ```
 
-From a local clone, replace the repository name with `.`. Update with `npx skills update -g`. In PowerShell use `npx.cmd` if scripts are blocked.
+`--skill '*'` also installs the two [commands](#commands). From a local clone, replace the repository name with `.`. Update with `npx skills update -g`. In PowerShell use `npx.cmd` if scripts are blocked.
 
 ## Use
 
@@ -47,7 +47,14 @@ The project's own `AGENTS.md` and `docs/LEARNINGS.md` always win over the skill,
 
 > We finished a milestone. What did we learn that belongs in v-recomp?
 
-> Give me the v-recomp handoff prompts, to collect lessons from my open sessions.
+### Commands
+
+Two short commands collect what agents learn, so it is not lost when their sessions close. In Claude Code type them as shown; in other agents, call the skill by name.
+
+| Command | Use |
+| --- | --- |
+| `/v-braindump` | In each session, before closing it. Writes its lessons to `C:\temp\handoffs\<project>\` (`/tmp/handoffs/` on Linux and macOS). Works in any project |
+| `/v-recomp-learn` | Once, at the end. Reads those files and brings what is useful into this repository |
 
 ## Layout
 
@@ -59,6 +66,7 @@ skills/v-recomp/
   scripts/scaffold.py  creates a new project
   assets/project/      templates used by the scaffolder
   assets/optional/     release and Pages workflows, GitHub rulesets, AGENTS.md blocks
+skills/commands/       one folder per command: v-braindump, v-recomp-learn
 tests/                 scaffolds a project, builds, tests and packages it
 ```
 
