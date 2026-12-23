@@ -16,9 +16,36 @@ From a local clone, replace the repository name with `.`. Update with `npx skill
 
 ## Use
 
-> Use the v-recomp skill to start a new project: game X, platform Y.
+Install it, then open a **new** agent session in the project folder. Ask in plain words, in any language, and name the skill so it is certain to load. In Claude Code you can also type `/v-recomp`.
 
-> Compare this repository with v-recomp and tell me what is missing.
+### Start a new project
+
+Open the agent in an empty folder:
+
+> Use the v-recomp skill to start a new project: game X, original platform Y. My copy of the game is in `<path>`.
+
+It asks what it cannot work out (recompilation or rewrite, first platform, license), then generates a skeleton that already builds and passes its tests.
+
+### Apply it to an existing repository
+
+Go in three steps, so nothing changes before you have seen it.
+
+1. **Compare.** Nothing is modified:
+   > Compare this repository with the v-recomp skill. Do not change anything. List missing safety rules, missing defaults and deliberate differences.
+2. **Choose.** Differences are often fine. For the ones you want to keep:
+   > Keep our branch strategy, and write the reason in `docs/LEARNINGS.md`.
+3. **Apply,** one topic at a time, on a branch:
+   > On a new branch, bring in the legal check and `BUILDING.md` from v-recomp. Leave our `build.py` structure as it is.
+
+The project's own `AGENTS.md` and `docs/LEARNINGS.md` always win over the skill, and existing files are not overwritten by its templates.
+
+### Ask for one topic
+
+> Use v-recomp to add a release workflow.
+
+> Check this repository's GitHub protections against v-recomp.
+
+> We finished a milestone. What did we learn that belongs in v-recomp?
 
 ## Layout
 
