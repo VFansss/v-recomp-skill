@@ -88,7 +88,7 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 **D1. `build` checks the finished file for game data** before placing it in `dist/`: the zip, the APK, the site. Checking the repository is not enough.
 
-**D2. A private build cannot be packaged for publication, and it says so.** It contains game data or code made from it, so sharing it is illegal. The menu puts `(! Do not redistribute)` to the left of its name, as in `(! Do not redistribute) Build - Windows x64 + game`. A single file that is easy to pass around, such as an APK, carries `DO-NOT-REDISTRIBUTE-` at the start of its name. All private builds land in `build/private/`, and `chain for-private` makes them all.
+**D2. A private build cannot be packaged for publication, and it says so.** It contains game data or code made from it, so sharing it is illegal. The menu puts `(! Do not redistribute)` between the category and the name, as in `BUILD - (! Do not redistribute) Windows x64 + game`. A single file that is easy to pass around, such as an APK, carries `DO-NOT-REDISTRIBUTE-` at the start of its name. All private builds land in `build/private/`, and `chain for-private` makes them all.
 
 **D3. Only public files reach `dist/`.**
 
@@ -112,9 +112,9 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 **F2. A number starts the command, with no further questions.** The first digit is the category (1 build, 2 run, 3 install, 4 check, 5 project, 6 chain), so adding a build does not change the numbers of the others. At most nine per category. Numbers are for the menu only: scripts and pipelines use names.
 
-**F3. Each entry shows its command**, so the menu teaches the command line. Builds are called like the jobs of the pipeline: `Build - Windows x64`.
+**F3. Each entry shows its command**, so the menu teaches the command line. Each starts with its category in capitals, added by `build.py`, and builds are called like the jobs of the pipeline: `BUILD - Windows x64` is the job `Build - Windows x64`.
 
-**F4. A chain shows the result first, then its steps**, with the categories in capitals: `Run fresh Windows x64 build`, `BUILD > RUN`. `build.py` writes the steps from the chain itself, so they cannot be wrong.
+**F4. A chain shows the result first, then its steps**, with the categories in capitals: `CHAIN - Run fresh Windows x64 build`, `BUILD > RUN`. `build.py` writes the steps from the chain itself, so they cannot be wrong.
 
 **F5. The public version is always in the menu.** Obvious, and it has been forgotten.
 
