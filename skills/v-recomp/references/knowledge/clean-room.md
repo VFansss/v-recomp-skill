@@ -1,5 +1,7 @@
 # Clean-room reimplementation (black box)
 
+*Last reviewed: 2026-12-23.*
+
 Learned in [colline](https://github.com/VFansss/colline): classic board and card games rewritten for the browser by only **watching** the originals. The interface is Svelte and Canvas, but the method works with any technology.
 
 Use it when the game can be understood from the outside: small games with visible rules. For games with much hidden logic, [windows-games.md](windows-games.md) is more realistic, with weaker separation from the original.
@@ -31,6 +33,40 @@ This is a strict working discipline, not a legal guarantee. The same agent obser
 7. **Clean up**: delete the screenshots, check `git status`, search for local paths, including in documents and saved prompts.
 
 One branch per game and one commit per step.
+
+## Prompt to start a game
+
+A template for the user. Replace the parts in `<...>` and send it in chat. Do not commit the filled-in version, because it contains a local path.
+
+```text
+Follow AGENTS.md strictly. Work on a new branch, feature/<game>.
+
+Local black-box reference (never write this path in the repository, tests or docs):
+<path to the original on this computer>
+
+Goal: rebuild <generic game name> with the same layout, proportions, colours,
+menus, options, shortcuts and behaviour. Leave out: <for example, the Help menu>.
+
+Limits:
+- Observe only. No disassembler, hex dump or asset extraction.
+- Default artwork is original, at the same pixel sizes. The player's own files
+  are an optional import, read only on their device.
+
+Work in this order, with a clean commit after each step once checks, tests,
+build and git status are fine:
+1. Run the original without blocking the session, and close it at the end.
+   Measure in .local/tmp/ and write a precise docs/SPEC_<game>.md:
+   window and board sizes, spacing, colours, every menu entry and option,
+   shortcuts, rules, edge cases, animations and their timing.
+2. Rules, with tests: random numbers, scoring, undo, timers.
+3. Rendering and input, including touch.
+4. Interface: menus, dialogs, status bar.
+5. Optional import of the player's files, if the game has any worth importing.
+6. Compare with the measurements, fix every difference, delete the screenshots.
+
+If you cannot capture the window, or a behaviour is unclear, stop and ask me
+instead of guessing. Stop as well for any doubt about the legal limits.
+```
 
 ## Design choices worth reusing
 

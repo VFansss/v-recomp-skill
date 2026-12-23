@@ -38,6 +38,16 @@ Projects legitimately diverge. What matters is knowing which differences are fin
 4. Any upstream to build on or contribute to? That can constrain the license.
 5. Is an online feature actually wanted? If not, no server.
 
+## When you know something better
+
+This skill records what worked for its author up to a certain date. It is not the final word.
+
+- **Fixed rules** hold even if you disagree. Say so to the owner, who decides.
+- **Defaults** are a starting point. If you know a better option, propose it with the reason and the cost of switching.
+- **Technical knowledge** (`references/knowledge/`, traps, versions, repositories, measurements) can be outdated or simply worse than what you know or can find. Compare it with current sources. Between two claims, prefer the one with evidence: a test, a measurement, the upstream code. Newer alone is not better, and neither is "the skill says so".
+
+Tell the user about any difference that changes the work, and do not switch silently. If the skill turns out to be wrong, propose the correction for its source repository.
+
 ## Starting a new project
 
 1. Settle the questions above.
@@ -87,6 +97,6 @@ To bring a project in line, compare it with this skill and report the difference
 
 At the end of a milestone, ask what was learned that would help a different game. Start from the lessons marked **Reusable** in `docs/LEARNINGS.md`. Only those belong here; facts about one game stay in its `docs/LEARNINGS.md`.
 
-Where it goes: experience tied to a kind of game (a console, an old PC system, a method) in its file under `references/knowledge/`; anything valid for every project in the topic files. A new console gets a new file there, with the same outline as `psp.md`: reference repositories with commit, license and what to take; first steps; traps; measured results; what is not known yet. Add its row to the table above.
+Where it goes: experience tied to a kind of game (a console, an old PC system, a method) in its file under `references/knowledge/`; anything valid for every project in the topic files. A new console gets a new file there, with the same outline as `psp.md`: reference repositories with commit, license and what to take; first steps; traps; measured results; what is not known yet. Add its row to the table above. When you check or change one of these files, update its "Last reviewed" date.
 
 Propose the change to the user and make it in the skill's source repository, never in the installed copy, which the next update overwrites.

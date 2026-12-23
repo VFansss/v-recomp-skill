@@ -1,5 +1,7 @@
 # PSP recompilations
 
+*Last reviewed: 2026-12-23.*
+
 Learned in [hell2k](https://github.com/VFansss/hell2k) (*WTF: Work Time Fun*). Facts about that one game stay in its `docs/LEARNINGS.md`; here is what another PSP game can use.
 
 - [Reference repositories](#reference-repositories)
@@ -56,6 +58,8 @@ Some games load different code at the same address, for example one overlay per 
 ## PSP-V-JIT
 
 A JIT for the PSP CPU, written for hell2k and reusable: [`src/jit/`](https://github.com/VFansss/hell2k/tree/master/src/jit), MIT, static library `pspvjit`, documentation in [`docs/PSP-V-JIT.md`](https://github.com/VFansss/hell2k/blob/master/docs/PSP-V-JIT.md). Use it when the interpreter alone is too slow for the public build.
+
+It is young, home-made and proven on one game. Before adopting it, look for a more mature JIT with a compatible license, and measure both on the same scene.
 
 - It compiles hot code to WebAssembly in browsers and to ARM64 on phones. x86-64 has no backend and runs the interpreter.
 - It handles the CPU only. The host supplies memory, system calls, graphics and audio.

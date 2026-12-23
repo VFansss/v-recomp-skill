@@ -1,5 +1,7 @@
 # Old Windows games: reverse engineering and reimplementation
 
+*Last reviewed: 2026-12-23.*
+
 Learned in [smashset-forever](https://github.com/VFansss/smashset-forever), a 2003 DirectDraw game rewritten in C++20 and SDL3. The result is an original engine that reads the player's own game files, in the spirit of OpenMW or ScummVM.
 
 This method **reads the executable**. If the project must stay free of any disassembly, use [clean-room.md](clean-room.md) instead. Choose before starting: once someone has read the code, they cannot go back to a clean room.

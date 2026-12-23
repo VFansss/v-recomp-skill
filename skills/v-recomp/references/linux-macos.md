@@ -1,5 +1,7 @@
 # Linux and macOS
 
+*Last reviewed: 2026-12-23.*
+
 > **Placeholder.** These platforms have not been a priority so far, so there is little experience to pass on. Fill this in when a project really ships them, and do not present the notes below as a tested procedure.
 
 ## Current position
