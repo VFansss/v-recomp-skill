@@ -28,12 +28,16 @@ With threads, keep a working fallback such as `?threads=0`. The isolation servic
 - A WebAssembly JIT can compile hot guest blocks at run time while the public bundle stays free of game code. See `src/jit/` in hell2k (MIT).
 - Provide a "copy diagnostics" button: URL, browser, isolation state, frame timings, recent log.
 
+- A heavy step blocks painting. Show "Loading...", wait for **two** animation frames, then start it.
+- Stop animations and clocks on `visibilitychange`, and do not put a large `backdrop-filter` over something that moves.
+
 ## Saves
 
 - All Pages sites of one owner share the same browser storage. Put the project name in every key, database and IDBFS mount path: see [web-portal.md](web-portal.md#shared-browser-storage).
 - Keep saves in IndexedDB and flush after every write; do not rely on page unload.
 - Always offer ZIP export and import, in a format the native builds accept. Browser storage can be cleared without warning.
 - Back up the existing save before overwriting it.
+- `localStorage` can throw or hold old data: catch errors, fall back to memory, and check each field when reading, with a default for the wrong ones. Ignore keys such as `__proto__` in imported JSON.
 
 ## Picture and full screen
 
@@ -64,6 +68,21 @@ How to test the page: [testing.md](testing.md#browser).
 Whatever the page looks like: Play is an explicit click, which also unlocks audio; saves can be managed without starting the game; keyboard, touch and gamepad work at desktop and phone widths. Load the page script that defines `Module` before Emscripten's generated script.
 
 A complete portal is available and optional: see [web-portal.md](web-portal.md).
+
+## Interface traps
+
+| Symptom | Cause and fix |
+| --- | --- |
+| A player's name appears in bold, or runs code | Text joined into `innerHTML`. Names, files and network messages are not trusted. Build markup through **one** function that escapes everything, and add a test that forbids any other use |
+| Music never starts in some browsers | `play()` was refused before the first click, and nobody tried again. Retry at each click or key until it works |
+| Enter does nothing | The focus is still on a button that has been hidden. Move it when the screen changes |
+| Top of a menu cannot be reached on a small screen | It is centred and taller than the screen. Align it to the top and let it scroll |
+| Page jumps to the top after each change | The list was rebuilt. Save scroll and focus, then restore them |
+| Audio stream or picture blocked | `http://` inside an `https://` page. Say so clearly: no code can avoid it |
+| A picture from another site cannot be read | CORS. Let the player paste or drop the image instead |
+| A file shared as an image arrives changed | Chat applications compress images again. Send it as a file; if you read data from images, accept small colour differences |
+
+With a service worker, build cache names from `self.registration.scope`, so that two versions of the site on the same address do not mix.
 
 ## Paths
 

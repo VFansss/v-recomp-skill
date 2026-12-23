@@ -31,6 +31,12 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 
 `setup` must be safe to run twice: detect patches already applied, and fail clearly when a patch does not apply. Create patches with `git format-patch`: `git am` refuses the output of a plain `git diff`, and PowerShell's `>` makes it UTF-16. Test that every patch starts with `From:` and `Subject:` lines and has no UTF-16 mark, and try the series on a fresh clone before pushing.
 
+`serve` and `dev`, when they start more than one process:
+- check first that every port is free, and say which one is busy and what uses it. On Windows Python's `http.server` **shares a busy port without an error**, and either server may answer: set `allow_reuse_address = False`, as the template does;
+- print the address only when the page is ready, and again after each rebuild;
+- mark each line with the program it comes from, and replace characters the console cannot print;
+- stop all the processes together.
+
 Every new command goes into `BUILDING.md` in the same commit.
 
 ## CMake
@@ -51,6 +57,8 @@ Every new command goes into `BUILDING.md` in the same commit.
 - Emscripten on Windows may ship `emcc.exe` or `emcc.bat`. Look for both.
 - Android's Gradle may need an older JDK than the machine default. Let `build.py` choose one instead of asking users to change `JAVA_HOME`.
 - MinGW executables need static runtimes, or their DLLs shipped alongside. The compiler on GitHub (MSYS2) links them as DLLs while others, such as w64devkit, link them statically: the program works for the developer and does not start for players. The template links with `-static`. When adding libraries, also check the import table while packaging, as `windows_exe_imported_dlls` in smashset-forever's `build.py` does.
+- When the same value appears in several files (version, links), generate the copies from one source and add a check that fails if they differ.
+- Before publishing, start the packaged program from an empty folder elsewhere: it finds files it used only by luck.
 - Tests in Python or Node must say which binary they run, or an old one passes for the new code.
 
 When `build.py` outgrows about a thousand lines, move groups of commands into modules under `tools/` and keep it as the entry point.

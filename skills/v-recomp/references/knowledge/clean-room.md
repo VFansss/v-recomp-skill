@@ -70,6 +70,15 @@ If you cannot capture the window, or a behaviour is unclear, stop and ask me
 instead of guessing. Stop as well for any doubt about the legal limits.
 ```
 
+## Proving that it looks the same
+
+A rewrite was declared "pixel-perfect" several times and was visibly wrong. The tests compared its screenshots with **its own** earlier ones, or counted pixels that were not empty.
+
+- Compare with a capture of the **original**, at the same size and moment, and show the difference to the user. Without such a capture, say "not compared".
+- List every picture and state the game has, and tick them one by one. What is not on the list is never checked.
+- Do not deduce transparency from a range of colours. "Everything reddish is background" also erased the red objects. Use the format's own rule: palette index, exact colour key, or alpha.
+- Do not invent a tint because it seems plausible: read the palette.
+
 ## Design choices worth reusing
 
 - **Playable immediately** with original or generated artwork. The player's files only replace the look (BYOR, "bring your own resources"). A public link then works for everyone, with no game data needed.

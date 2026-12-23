@@ -80,8 +80,10 @@ To bring a project in line, compare it with this skill and report the difference
 | What may be published, licenses, clean-room boundaries | [legal.md](references/legal.md) |
 | Recomp or reimplementation, first experiments, runtime traps | [approach.md](references/approach.md) |
 | **PSP game**: reference repositories, first steps, overlays, PSP-V-JIT | [knowledge/psp.md](references/knowledge/psp.md) |
+| PSP game that does not boot, hangs, or draws, saves or sounds wrong | [knowledge/psp-bring-up.md](references/knowledge/psp-bring-up.md) |
 | **Old Windows game**: REA, Ghidra, writing findings, replacing DirectX | [knowledge/windows-games.md](references/knowledge/windows-games.md) |
 | **Clean room**: rewriting a game only by observing it | [knowledge/clean-room.md](references/knowledge/clean-room.md) |
+| Recognising the player's edition, hashes, finding and importing their files | [player-files.md](references/player-files.md) |
 | Folders, `.references/`, which documents to write and where | [project-layout.md](references/project-layout.md) |
 | Adding or changing `build.py` commands and presets | [build-py.md](references/build-py.md) |
 | Branches, changelog, CI, releases, Pages deploy, versioning, GitHub page (topics, social preview) | [ci-release.md](references/ci-release.md) |
@@ -89,10 +91,10 @@ To bring a project in line, compare it with this skill and report the difference
 | Browser build, storage, threads | [web.md](references/web.md) |
 | Optional ready-made web portal: structure, style, how to reuse it | [web-portal.md](references/web-portal.md) |
 | APK, signing, launcher, backup, checklist before the first public APK | [android.md](references/android.md) |
-| Linux and macOS (placeholder) | [linux-macos.md](references/linux-macos.md) |
-| Relay server, Worker, save sync | [worker.md](references/worker.md) |
+| Linux, Steam Deck and macOS packages (mostly others' experience) | [linux-macos.md](references/linux-macos.md) |
+| Relay server, Worker, save sync, online matches | [worker.md](references/worker.md) |
 | Making original 3D models (Meshy), **saving space by keeping only the GLB and rebuilding FBX, OBJ, USDZ, STL with Blender**, audio, large amounts of text | [original-assets.md](references/original-assets.md) |
-| Checking pictures, sound, browser or phone without a person; flaky or non-deterministic tests | [testing.md](references/testing.md) |
+| Checking pictures, sound, browser or phone without a person; a program that hangs; flaky or non-deterministic tests; measuring speed | [testing.md](references/testing.md) |
 | Shell traps on Windows, several agents or worktrees, large merges, collecting lessons from sessions | [working-with-agents.md](references/working-with-agents.md) |
 
 `assets/optional/` holds files to copy when needed: release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method, and the Blender script that rebuilds 3D formats from a GLB.

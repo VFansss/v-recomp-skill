@@ -8,6 +8,7 @@ For agents working on these projects, often several at once, mostly on Windows. 
 - [Editing files from scripts](#editing-files-from-scripts)
 - [Several sessions, one repository](#several-sessions-one-repository)
 - [Merging large branches](#merging-large-branches)
+- [Working with the owner](#working-with-the-owner)
 - [Acting outside the repository](#acting-outside-the-repository)
 - [Handoff: collecting lessons from sessions](#handoff-collecting-lessons-from-sessions)
 - [Making a skill visible to every agent](#making-a-skill-visible-to-every-agent)
@@ -50,6 +51,7 @@ Do not hide the output of an installer behind `tail`: errors disappear with it. 
 - Will it merge? `git merge-tree --write-tree origin/master HEAD` answers without touching any file.
 - A session file with counts, decisions and open questions lets work resume after the context is compacted. Keep its numbers current.
 - Never delete the worktree the session is running in.
+- **`git stash` is shared by all worktrees**: another session can apply or drop yours. Save unfinished work as a commit on your branch.
 
 **Sharing `node_modules` with a worktree** on Windows: create a junction from PowerShell, `New-Item -ItemType Junction -Path <worktree>\node_modules -Target <main>\node_modules`. Before removing the worktree delete the link alone, `cmd /c rmdir "<worktree>\node_modules"`, then check that the original folder is still full. A recursive delete could follow the link.
 
@@ -68,6 +70,16 @@ Do not hide the output of an installer behind `tail`: errors disappear with it. 
 6. Install new dependencies, run the whole suite, then commit.
 
 Look at the images a branch adds before committing the merge: screenshots can show private or original material.
+
+## Working with the owner
+
+- Answer the question first, yes or no, then the reasons.
+- Prefer common conventions to inventions, and little process: no points, sprints or approval forms. A list of what is missing, then build, play, correct.
+- Milestones are conditions to meet, without dates. Mark in the list who must do each item, the owner or the agent.
+- A bug is closed with the commit **and** the test that would find it again.
+- During work run the tests of what changed; the whole suite before merging.
+- Code needed twice moves to a shared place. It is not copied.
+- "Yes, but..." is not permission to open the pull request: settle the "but" first.
 
 ## Acting outside the repository
 

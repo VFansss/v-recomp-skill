@@ -5,12 +5,14 @@
 An agent cannot see the window or hear the sound, so every project needs ways to turn a picture, a sound or a browser session into something it can read. Everything here was used in a real project unless it says otherwise.
 
 - [Before trusting a result](#before-trusting-a-result)
+- [Finding the cause of a hang](#finding-the-cause-of-a-hang)
 - [Pictures](#pictures)
 - [Sound](#sound)
 - [Browser](#browser)
 - [Trying a build on a phone](#trying-a-build-on-a-phone)
 - [Deterministic simulations](#deterministic-simulations)
 - [Timing tests](#timing-tests)
+- [Measuring speed](#measuring-speed)
 - [Save transfer by sound](#save-transfer-by-sound)
 
 ## Before trusting a result
@@ -20,16 +22,33 @@ An agent cannot see the window or hear the sound, so every project needs ways to
 - **See the regression test fail** on the old code, then restore the fix. It often shows that the test checks something else.
 - **Look for evidence that separates two explanations** before naming a cause: two machines with different display scaling, the import table of the executable, the same test on another OS. Several plausible explanations turned out to be wrong.
 - **Column names and units in a data table are guesses.** Check them against the code that reads them or a real file: some "integers" were hundredths.
+- **Say how far it was checked**: it builds, it starts, a script reached this screen, a person played it. "Works" alone hides the difference; one journal had to correct "plays start to finish".
+- **Compare with the original, not with yourself.** Screenshots checked against earlier ones only prove that nothing changed: see [clean-room.md](knowledge/clean-room.md#proving-that-it-looks-the-same).
 - **Changing content is changing input.** After any data change run the whole suite, not only the tests for that data.
 - Small synthetic files built in memory let parsers and synthesizers be tested in CI with no game data. Tests on local game files skip with a message.
 - For anything that starts a game, use three separate starting points: no data, data already imported, data included in the build. Check also that a second Play does not start a second runtime.
 - Public and AOT builds are different programs. Test the front end with the interpreter-only build; the AOT path needs its own run.
+
+## Finding the cause of a hang
+
+Mostly learned from others' PSP ports (see [psp-bring-up.md](knowledge/psp-bring-up.md)); it applies to any program that runs code you did not write.
+
+- List what every thread waits for, then look for who should wake it.
+- **The last function entered is not where it is stuck.** It may have returned long ago. Count backward jumps too: a loop with no calls is invisible to a counter of function calls.
+- Use a watchdog on real time. One that counts calls never fires in such a loop.
+- **"Slow" may be "dropped".** Count how often each system call runs: a game at full speed with lost frames looks like a slow one.
+- Check the tool before the theory: is the list cut at 40 lines, is the newest line first or last, does the breakpoint work on that address?
+- Read values from the code or memory, never assume them.
+- Write down discarded theories with the measurement that excluded them, and **review them after fixing a deeper bug**: a test done on a broken base proves nothing.
+- If five steps of reasoning gave no result, stop reasoning and measure one thing directly.
 
 ## Pictures
 
 - **Best:** a small program or option linked to the core drives ticks and input, then writes the framebuffer as PPM or PNG. No window, exact pixels. Run it from the repository root if asset paths are relative.
 - Use the same thing to look at the game's own "How to play" screens before deciding which buttons each scene needs. It beats inferring them from code.
 - Smoke test of a GUI executable on Windows: `SDL_VIDEODRIVER=offscreen` with `Start-Process -WindowStyle Hidden -Wait -PassThru`, then read `ExitCode`.
+- On any system, `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy` with an option such as `--max-frames 10` proves that the program starts and ends.
+- For a long run, save a picture every N frames and join them in one sheet: it shows where a script went wrong.
 - A desktop screenshot (`CopyFromScreen`) fails in a non-interactive session.
 - SVG or banner to PNG: `msedge --headless=new --screenshot=out.png --window-size=W,H file:///...svg`.
 
@@ -56,6 +75,8 @@ Node's built-in `WebSocket` and the Chrome DevTools Protocol can drive headless 
 | An optional click hangs for minutes | `.click().catch(...)` on a disabled element waits until the test's timeout. Make the state deterministic |
 | Scripted player hangs | It answers one kind of prompt only. Handle every kind, and bound every loop |
 
+- **A packed page hides loading errors.** Joining everything in one file changes the order, so a variable used before its declaration works there and leaves the development page empty. Open both in the tests.
+- Wait for CSS transitions to end before measuring colours or contrast.
 - To locate an error in a packed page, build it without minification and print `e.stack`.
 - `playwright test -g "<text>"` matches any part of a title: a short text can start almost the whole suite.
 - If the test runner hides `console.log`, write to a file whose path comes from an environment variable.
@@ -84,7 +105,7 @@ Try Chrome and Firefox on Android before blaming the C++ code: Firefox was clear
 - **`std::sin` and `std::cos` differ between C libraries.** The same physics test passed with MinGW and macOS and failed with glibc. If replays or two devices must agree, use your own trigonometry or fixed point.
 - **Nearly equal scores can sort differently** on another OS. Add an explicit tie rule; a threshold of `1e-9` fixed one case.
 - Re-run a fix on the platform where the test failed. A pass on Windows does not clear a macOS failure.
-- **Input between ticks:** a press and release can both arrive before the next tick. Keep "was pressed" until a tick reads it, separately from "is held", and handle the loss of pointer capture.
+- **Input between ticks:** a press and release can both arrive before the next tick. Keep "was pressed" until a tick reads it, separately from "is held", and handle the loss of pointer capture. When several ticks run in one frame to catch up, give a press to the first only, or a switch turns on and off again.
 - **Computer players:** observe at the pace of the difficulty level, but steer towards the last goal at every tick. Holding a direction between observations overshoots and oscillates.
 - **A pinned hash changed after a data change.** Before accepting it, prove that only content moved: dump the logs of seeds 1–20 without the hash fields, on the old and the new data, and compare them. Then update the constant and note why.
 - Simulations that share a mutable object between runs give false results. Copy the input each time.
@@ -92,6 +113,14 @@ Try Chrome and Firefox on Android before blaming the C++ code: Firefox was clear
 ## Timing tests
 
 Another build or server on the machine makes them fail. Check the load, and run the file alone, before calling it a regression. Keep timed tests in their own group, after the others and without parallelism, with one explicit warm-up call: a "cold" measurement depends on what ran before it.
+
+## Measuring speed
+
+- Name the devices: one ordinary phone and one ordinary computer. A fast PC proves nothing.
+- Measure the 95th percentile of the frame time, not the average: 16.7 ms means 60 FPS almost always. Note scene, resolution and browser next to the number.
+- Set limits early and test what a machine can count: draw calls, triangles, size of the download. In one web game joining the still objects took 465 draw calls down to 49.
+- When nothing moves, draw less often (30 times a second or fewer). The FPS counter should say "at rest", or it looks like a problem.
+- Close other copies of the game first. "It lags" was once two running together.
 
 ## Save transfer by sound
 

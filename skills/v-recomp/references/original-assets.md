@@ -4,12 +4,22 @@
 
 For replacing or adding artwork with original material. It was learned while making 3D characters, music and texts for games that are not recomps, but the tools are the same. Before using anything downloaded, see [legal.md](legal.md#licenses).
 
+- [Where each file comes from](#where-each-file-comes-from)
 - [Meshy: 3D models from text or images](#meshy-3d-models-from-text-or-images)
 - [Keep only the GLB, rebuild the rest](#keep-only-the-glb-rebuild-the-rest)
 - [Changing a model without generating it again](#changing-a-model-without-generating-it-again)
+- [Models for a web page](#models-for-a-web-page)
 - [Blender without installing it](#blender-without-installing-it)
 - [Audio](#audio)
 - [Large amounts of text](#large-amounts-of-text)
+
+## Where each file comes from
+
+Keep one list (`provenance.yaml` or similar) with a line per file: path, author or tool and model, address, license, date, changes made, whether it is published, whether it is temporary. A test fails when a published file is not listed. Rebuilding this list months later is nearly impossible.
+
+A pack with one license can contain only compatible files: CC0 goes anywhere, CC BY needs the credit, CC BY-SA imposes itself on what derives from it. "Free" or "royalty free" is not a license.
+
+Start with simple shapes made by code, and replace them later: the game can be tried at once, and the final size and view are known before paying for a model.
 
 ## Meshy: 3D models from text or images
 
@@ -87,6 +97,15 @@ Example: a larger head, with [gltf-transform](https://gltf-transform.dev).
 Texture coordinates do not change, so textures and masks still fit. Refuse models with a skeleton or morph targets: this method would break them.
 
 **Measure real models before fixing thresholds.** The neck of the test mannequin was at 0.80 of its height, that of a real person at 0.85–0.86. Measure the width in bands of 2% of the height.
+
+## Models for a web page
+
+- Keep only the colour texture, at most 1024 px, unless the difference can be seen. When the roughness and metallic texture is removed, **write its average into the material's two values**: otherwise cloth looks like metal.
+- Recolouring by a mask: multiply by the ratio between new and old colour, but softened (square root, kept between 0.55 and 1.35), or shadows and highlights disappear.
+- gltf-transform's `textureCompress`: the `formats` filter compares MIME types (`image/jpeg`). With a wrong pattern a JPEG silently becomes a much larger PNG.
+- Draco needs a decoder downloaded apart. Avoid it when the page must be a single file.
+- Reference limits from a game that runs at 60 FPS on a mid-range phone: 3,000 triangles per character, 150,000 in view, 200 draw calls.
+- Test the loader with a small figure generated in memory, not with a stored model.
 
 ## Blender without installing it
 

@@ -49,6 +49,23 @@ Saves move between Web, Windows and Android clients written in different languag
 - Identify shared content by hash, not by name and version: two files with the same name can differ.
 - **Pairing codes**: leave out look-alike characters (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`). With a gamepad use one slot per character: left and right to move, up and down to change, confirm to go on.
 
+## Online matches
+
+From an online board game with a relay of the same design as hell2k's, played by real people over the internet. Good for turn-based games; it says nothing about fast action.
+
+- **Relay first.** Direct links between browsers (WebRTC) failed between a computer and a phone in our tests: browsers hide local addresses, and some networks never connect. A relay works everywhere; add the direct link later, only as an improvement the player does not notice.
+- **One player's device decides.** It sends accepted *actions*, not the state, with their position in the log and a hash of the result. The others replay them, and a difference is found at the exact action. This needs a [deterministic](testing.md#deterministic-simulations) game.
+- **Joining, returning and watching are the same thing**: send the whole log, replay it, continue. Show the present at once, not the whole match again.
+- Accept from guests only a few kinds of action, only for their own seat.
+- Give each browser a secret token per room, so a player who dropped out gets the same seat back. Decide what happens meanwhile: wait, computer player, or remove.
+- Say why a connection failed: no server, wrong code, room full, different version, daily limit.
+- A code of six characters shown as `K7Q-2MF`, and one link for everyone (`#room=K7Q2MF`: what follows `#` is not sent to the server).
+- **Slow it down.** The first real match was "too fast, it plays by itself": others' moves need time to be read, and whose turn it is must be obvious. Only real players showed this.
+
+**Limits.** A match for four was about 200 messages and 15 kB. Cloudflare's `ratelimits` binding has windows of 10 or 60 seconds only: use it as first filter in the Worker, and keep hourly limits in your own code. At the daily soft limit refuse new rooms and let the open ones finish. Keep in SQLite whatever must survive: a Durable Object can be removed from memory at any moment.
+
+**Order of deployment:** the server before the clients. An old server drops messages it does not know.
+
 ## Operations
 
 - Secrets via `wrangler secret put` in production and `.dev.vars` or `.env` locally, both gitignored.

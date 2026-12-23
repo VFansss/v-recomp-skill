@@ -133,7 +133,7 @@ In an existing project, check these first when asked to review Android.
 | Crash after closing a screen opened over the game | A second activity destroyed the SDL surface and GL context. Draw overlays inside the game activity |
 | Overlay ignores keyboard or gamepad | SDL keeps the focus. While the overlay is open, call `setFocusable(false)` on the SDL surface, pause the native loop, and send keys through `getWindow().superDispatchKeyEvent(event)` |
 | Crash on Back or Cancel | Network call on the main thread. Closing a socket also counts |
-| Stutter on 90/120 Hz screens | Frame limiter and vsync both waiting. Use one |
+| Stutter on 90/120 Hz screens | Frame limiter and vsync both waiting. Use one: with the game's own limiter, `SDL_GL_SetSwapInterval(0)` |
 | Dozens of lint errors in SDL's own Java | Exclude `src/main/java/org/libsdl/app/**` in `lint.xml`, so lint still stops errors in your code |
 | Opening a Japanese ZIP throws | Java expects UTF-8 names. Open it with the right character set, or `ISO_8859_1` if only ASCII names matter |
 | CI clones SDL once per ABI | Share the `FetchContent` sources through a common folder. ccache works too: set `CMAKE_C_COMPILER_LAUNCHER` and `CMAKE_CXX_COMPILER_LAUNCHER` before Gradle starts |

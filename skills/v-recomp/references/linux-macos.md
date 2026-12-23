@@ -2,7 +2,7 @@
 
 *Last reviewed: 2026-12-23.*
 
-> **Placeholder.** These platforms have not been a priority so far, so there is little experience to pass on. Fill this in when a project really ships them, and do not present the notes below as a tested procedure.
+> **Little experience of our own.** These platforms have not been a priority. The second half summarises how another project ships them: a good starting point, not a procedure we have tested.
 
 ## Current position
 
@@ -10,9 +10,32 @@
 - Do not publish packages by default. Publish one only when the owner asks and someone has played it on a real machine; call it beta until then.
 - smashset-forever has published a macOS beta: start from its `build.py` and release workflow.
 
+## How Yakumo ships them
+
+[Yakumo](https://github.com/TeamGDB/Yakumo) is a PSP recomp published for players on both. From its [`docs/LINUX.md`](https://github.com/TeamGDB/Yakumo/blob/main/docs/LINUX.md) and [`docs/MACOS.md`](https://github.com/TeamGDB/Yakumo/blob/main/docs/MACOS.md), also a good model for a guide written for players:
+
+| | Linux | macOS |
+| --- | --- | --- |
+| Package | Flatpak (recommended, also for Steam Deck) and `.tar.gz` | `.dmg` with the app, Apple Silicon only |
+| Data and saves | Flatpak: `~/.var/app/<id>/data/`; otherwise `~/.local/share/` | `~/Library/Application Support/` |
+| Player's obstacle | On Steam Deck it must be added to Steam once, as a non-Steam game | macOS blocks the app, which is not notarized |
+
+**Steam Deck**
+- The first setup must work with the controller alone. In Game Mode the system's file dialog is missing, so the game needs its own simple file browser, with Home, Downloads and SD cards.
+- Flatpak limits access: Yakumo reads the home folder and removable drives, and writes only in its own folder and in Downloads. Exporting saves elsewhere fails.
+- Access to controllers through `--device=input` needs Flatpak 1.15.6 or later.
+
+**macOS without a paid Apple account**
+- The app is signed ad hoc. At first start the player opens **System Settings → Privacy & Security → Open Anyway**, or runs `xattr -dr com.apple.quarantine /Applications/<App>.app`. **It must be repeated after every update**: write it in the guide.
+
+**Both**
+- Publish `SHA256SUMS`, with the command to check it.
+- Saves are outside the package, so updating or removing it leaves them alone. Say so.
+- For the `.tar.gz`, state the oldest supported glibc. It is that of the machine that builds it.
+- Recompiled code can need a larger stack than usual: Yakumo's launcher raises it to 64 MB.
+
 ## To be decided
 
-- Linux package format: archive, AppImage or Flatpak. Minimum distribution version.
-- macOS: `.app` bundle, signing and notarization (needs a paid Apple account), Intel support.
-- Where saves go, how the player selects the game files, controllers.
+- Whether to follow the same formats, or prefer an AppImage.
+- Notarization, which needs a paid Apple account, and Intel support.
 - Who tests, and on which machine.
