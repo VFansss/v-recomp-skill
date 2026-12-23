@@ -413,20 +413,21 @@ class Command:
 
 
 # The first digit of a menu number is the category, the second the position in it (at most nine).
-# In each category simple commands come first and chains last.
+# In each category simple commands come first and chains last. A label starts with what else the
+# command does, in parentheses: "(Build +) start".
 COMMANDS: dict[str, list[Command]] = {
     "build": [
         Command("desktop", "Program for this computer", cmd_build_desktop, jobs_option),
         Command("desktop-debug", "The same, for debugging",
                 functools.partial(cmd_build_desktop, preset="native-debug"), jobs_option),
-        Command("package", "Checked zip in dist/", cmd_package, jobs_option),
-        Command("release", "All checks, then the zip", chain=("verify all", "build package")),
+        Command("package", "(Build +) checked zip in dist/", cmd_package, jobs_option),
+        Command("release", "(Verify all + build +) checked zip", chain=("verify all", "build package")),
     ],
     "run": [
         Command("desktop", "Start the desktop build", cmd_run_desktop, program_args),
         # Show it in the menu, and add its build and "build-web", when the project has a web target.
         Command("web", "Serve the web build", cmd_run_web, web_options, menu=False),
-        Command("build-desktop", "Build, then start", chain=("build desktop", "run desktop")),
+        Command("build-desktop", "(Build +) start", chain=("build desktop", "run desktop")),
     ],
     "install": [
         Command("tools", "Find missing tools and how to get them", cmd_install_tools),
@@ -434,8 +435,8 @@ COMMANDS: dict[str, list[Command]] = {
     "verify": [
         Command("legal", "No game data in the repository", cmd_legal, paths_argument),
         Command("python", "Python tests", cmd_python_tests),
-        Command("cpp", "C++ tests (compiles them first)", cmd_cpp_tests, jobs_option),
-        Command("all", "Everything above", chain=("verify legal", "verify python", "verify cpp")),
+        Command("cpp", "(Build +) C++ tests", cmd_cpp_tests, jobs_option),
+        Command("all", "(Legal + Python + build + C++) all checks", chain=("verify legal", "verify python", "verify cpp")),
     ],
     "project": [
         Command("info", "Versions and detected tools", cmd_info),
@@ -477,7 +478,7 @@ def print_menu() -> None:
         if command.chain and not in_chains:
             print("      --")
             in_chains = True
-        print(f"  {number}  {command.label:<40} build.py {category} {command.name}")
+        print(f"  {number}  {command.label:<42} build.py {category} {command.name}")
     print("\n   q  Quit")
 
 

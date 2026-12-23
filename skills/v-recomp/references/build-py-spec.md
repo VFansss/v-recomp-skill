@@ -80,7 +80,7 @@ The skeleton made by `scaffold.py` follows it. These are the requirements every 
 
 **F2. A number starts the command, with no further questions.** The first digit is the category (1 build, 2 run, 3 install, 4 verify, 5 project), so adding a build does not change the numbers of the others. At most nine per category. Numbers are for the menu only: scripts and pipelines use names.
 
-**F3. Each entry shows its command**, so the menu teaches the command line.
+**F3. Each entry shows its command**, so the menu teaches the command line. If it also does other steps, the label starts with them in parentheses: `(Build +) start`, `(Verify all + build +) checked zip`.
 
 **F4. The public version is always in the menu.** Obvious, and it has been forgotten.
 

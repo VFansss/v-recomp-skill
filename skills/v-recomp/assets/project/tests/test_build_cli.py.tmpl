@@ -24,6 +24,8 @@ class BuildCliTests(unittest.TestCase):
             self.assertLess(sum(c.menu for c in commands), 10, f"{category}: two-digit numbers end at 9")
             for command in commands:
                 self.assertNotEqual(bool(command.func), bool(command.chain), command.name)
+                if command.chain:
+                    self.assertRegex(command.label, r"^\(.+\) ", "say in parentheses what the chain includes")
                 for step in command.chain:
                     parser.parse_args(step.split())
 
