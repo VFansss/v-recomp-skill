@@ -1,7 +1,5 @@
 # v-recomp-skill
 
-[![CI](https://github.com/VFansss/v-recomp-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/VFansss/v-recomp-skill/actions/workflows/ci.yml)
-
 An [Agent Skill](https://agentskills.io) with my method for cross-platform game recomps: repository layout, `build.py`, CI and releases, web, Android, Cloudflare Worker, and keeping game data out of everything public.
 
 It is opinionated: it records what worked in [hell2k](https://github.com/VFansss/hell2k), [smashset-forever](https://github.com/VFansss/smashset-forever) and [colline](https://github.com/VFansss/colline). Fork it and change the rules to suit your own projects.
@@ -69,6 +67,8 @@ Edit this repository, never the installed copy. Before committing, run (needs CM
 ```
 py -m unittest discover -s tests
 ```
+
+The same test can be started by hand on Windows, Linux and macOS from the Actions tab. Nothing runs automatically.
 
 Add only lessons that would help a different game. Experience tied to a console or a method goes in `references/knowledge/`, one file each. Facts about one game belong in that project's `docs/LEARNINGS.md`.
 

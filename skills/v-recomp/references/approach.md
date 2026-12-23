@@ -4,7 +4,7 @@
 
 | | Static recompilation | Engine reimplementation | Clean room |
 | --- | --- | --- | --- |
-| Fits | Console games with a known CPU and an existing recomp framework | Small PC games whose logic can be fully documented | Small games understandable from the outside |
+| Fits | Console games with a known CPU and an existing recomp framework | Small PC games whose logic can be fully documented | Simple games only, understandable from the outside |
 | Main work | OS and hardware emulation (HLE), graphics, audio | Reverse engineering and rewriting the logic | Measuring and rewriting, never reading the executable |
 | Public build | Interpreter or JIT, because AOT output is game code | The engine itself, fully original | Everything, with original artwork |
 | Example | [hell2k](https://github.com/VFansss/hell2k) (PSP) | [smashset-forever](https://github.com/VFansss/smashset-forever) (Windows) | [colline](https://github.com/VFansss/colline) (browser) |

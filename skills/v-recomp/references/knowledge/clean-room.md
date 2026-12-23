@@ -4,7 +4,9 @@
 
 Learned in [colline](https://github.com/VFansss/colline): classic board and card games rewritten for the browser by only **watching** the originals. The interface is Svelte and Canvas, but the method works with any technology.
 
-Use it when the game can be understood from the outside: small games with visible rules. For games with much hidden logic, [windows-games.md](windows-games.md) is more realistic, with weaker separation from the original.
+**Use it only for simple games**, whose rules are visible or already well known. It worked in colline because those games are easy to understand from the outside.
+
+For a complex game, do not recommend it. The author also tried a strict clean room on one, with one agent analysing and another writing from specifications only, and the result was poor. Use [windows-games.md](windows-games.md) instead, unless the owner has a specific reason and accepts the risk.
 
 ## Rules
 

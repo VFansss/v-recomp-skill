@@ -1,11 +1,8 @@
 name: CI
 
 # Scaffolds a project from the templates, then builds, tests and packages it on every desktop OS.
+# Manual only: this repository publishes nothing. Run it after changing the templates or the scaffolder.
 on:
-  push:
-    branches: ["**"]
-    paths-ignore: ["*.md"]
-  pull_request:
   workflow_dispatch:
 
 permissions:
