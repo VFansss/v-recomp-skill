@@ -37,7 +37,7 @@ class BuildCliTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             build.print_menu()
         for category, commands in build.all_commands().items():
-            for command in filter(build.works_here, commands):
+            for command in filter(build.in_menu, commands):
                 self.assertRegex(out.getvalue(), rf"build\.py {category} {command.name}\n")
 
     def test_steps_are_described_from_the_chain(self) -> None:

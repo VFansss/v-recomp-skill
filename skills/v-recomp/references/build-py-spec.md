@@ -58,6 +58,8 @@ In a cross-platform project every system has commands that work and read well. T
 
 **B2. Variants belong to the project.** One has a build with generated code, another a single-file page, another none. A variant is one more entry in the table, with its own name (`web`, `web-aot`, `web-single`). The plain name is always the public version. The presence of some file on the disk never changes what is built.
 
+**A private build is the public one plus the game**, whenever the public one is fast enough. The owner then tests the same engine that players get, instead of a second one with its own bugs, and compiling takes minutes. hell2k's private builds first contained the game's translated code too, for speed: about an hour to compile, and no longer needed once the JIT existed. Measure before dropping it, and keep the old way as one `internal` command if it may still be useful.
+
 **B3. Different variants never share a folder or a file name.** Each has the folder of its command (B7). The name also says the processor type when it matters.
 
 **B4. Builds that go together are listed in `config/build-for.json`**, and each list becomes a chain with the same name:
@@ -143,7 +145,7 @@ A format that is slow or needs special tools, such as Flatpak, gets its own comm
 
 **D1. `build` checks the finished file for game data** before placing it in `dist/`: the zip, the APK, the site. Checking the repository is not enough.
 
-**D2. A private build cannot be packaged for publication, and it says so.** It contains game data or code made from it, so sharing it is illegal. The menu puts `(! Do not redistribute)` to the left of its name, as in `(! Do not redistribute) Build - Windows x64 + game`. A single file that is easy to pass around, such as an APK, carries `DO-NOT-REDISTRIBUTE-` at the start of its name. All private builds land in `private/`, and `chain for-private` makes them all.
+**D2. A private build cannot be packaged for publication, and it says so.** Compiling one is the owner's decision: agents do not start it to verify a change, they say it was not tried. It contains game data or code made from it, so sharing it is illegal. The menu puts `(! Do not redistribute)` to the left of its name, as in `(! Do not redistribute) Build - Windows x64 + game`. A single file that is easy to pass around, such as an APK, carries `DO-NOT-REDISTRIBUTE-` at the start of its name. All private builds land in `private/`, and `chain for-private` makes them all.
 
 **D3. Only public files reach `dist/`.** Private ones have their own folder outside it (B7).
 
