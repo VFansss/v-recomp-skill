@@ -96,7 +96,8 @@ One job per platform, plus one fast check in front. Every job starts a clean mac
 | Green check, but on older code | Compare `gh run view <id> --json headSha,conclusion` with the last commit |
 | Pages refuses a deploy from `refs/pull/N/merge` | A `pull_request` run that starts just after the merge sees `github.ref` as `master`. Deploy only when `github.event_name` is not `pull_request` |
 | Pages refuses a deploy from another branch | The `github-pages` environment lists the branches it accepts. Changing it is the owner's decision |
-| Published site still shows the old version | Look for the version inside the published script, or compare the hash of the `.wasm` |
+| `deploy-pages`: "No artifacts named github-pages", right after a successful upload | GitHub lists a new artifact a few seconds late. Wait until the API lists it, as `deploy-web.yml` does; re-running the failed job also works |
+| Published site still shows the old version | First check that the deploy of this commit has finished: it starts after CI, and the runs all have the same name. Pages also lets browsers keep a page for 10 minutes. Then look for the version inside the published script, or compare the hash of the `.wasm` |
 
 When builds get slow, add ccache and a dependency-source cache as in smashset-forever's `.github/actions/`.
 
