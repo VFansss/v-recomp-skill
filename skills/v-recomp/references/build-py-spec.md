@@ -79,7 +79,7 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 **D1. `build` checks the finished file for game data** before placing it in `dist/`: the zip, the APK, the site. Checking the repository is not enough.
 
-**D2. A private build cannot be packaged for publication**, and its name says that it is private.
+**D2. A private build cannot be packaged for publication, and it says so.** It contains game data or code made from it, so sharing it is illegal. The menu puts `(! Do not redistribute)` to the left of its name, as in `(! Do not redistribute) Build - Windows x64 + game`. A single file that is easy to pass around, such as an APK, carries `DO-NOT-REDISTRIBUTE-` at the start of its name. All private builds land in `build/private/`, and `chain for-private` makes them all.
 
 **D3. Only public files reach `dist/`.**
 

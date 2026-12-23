@@ -16,7 +16,7 @@
 | `tests/`, `tools/` | Tests; development scripts |
 | `patches/` | Ordered changes to pinned frameworks (recomp only) |
 | `.references/` | Useful material that must not be committed. Gitignored |
-| `work/` | Files extracted or generated from the game, fetched frameworks. Gitignored |
+| `work/` | Files extracted or generated from the game. Gitignored, and safe to delete |
 | `build/`, `dist/` | Build output; finished packages. Gitignored |
 
 Create a folder when there is something to put in it.

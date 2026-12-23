@@ -21,7 +21,7 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 | --- | --- | --- |
 | `build` | `windows`, `linux`, `macos`, each with `-debug` and `-package` | `web`, `android`, `code` (generated code into `work/generated/`), the project's variants |
 | `run` | `windows`, `linux`, `macos`, `web` (out of the menu until there is a web target) | `dev` (live reload), `relay` |
-| `install` | `tools` | `frameworks` (fetch pinned ones, apply `patches/`, build host tools), `game` (unpack the player's copy into `work/`) |
+| `install` | `tools` | `frameworks` (check out the submodules, apply `patches/`, build host tools), `game` (unpack the player's copy into `work/`) |
 | `check` | `legal`, `python`, `cpp` | `server`, `browser` |
 | `project` | `info`, `bump-patch`, `bump-minor`; `check-version` and `release-notes` for workflows | `icons`, `sync` |
 | `chain` | `build-run-windows` and siblings, `check-all`; `for-testing` and `for-release` from `config/build-for.json` | `build-run-web`, `for-private` |

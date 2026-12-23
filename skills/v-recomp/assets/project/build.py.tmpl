@@ -413,6 +413,9 @@ def tag_argument(p: argparse.ArgumentParser) -> None:
     p.add_argument("tag")
 
 
+PRIVATE_MARK = "(! Do not redistribute)"
+
+
 @dataclass(frozen=True)
 class Command:
     name: str
@@ -423,6 +426,10 @@ class Command:
     menu: bool = True
     private: bool = False  # contains game data or code made from it: never published
     systems: tuple[str, ...] = ()  # systems where it works, when not all: ("macos",)
+
+    @property
+    def title(self) -> str:
+        return f"{PRIVATE_MARK} {self.label}" if self.private else self.label
 
 
 def per_system(name: str, label: str, func: Callable | None = None, options: Callable | None = None,
@@ -481,7 +488,7 @@ BUILD_FOR_LOCAL = ROOT / "config" / "build-for.local.json"  # gitignored; may ch
 GROUPS = {  # name -> (label, steps before the builds)
     "testing": ("Testing builds", ()),
     "release": ("Release builds", ("chain check-all",)),
-    "private": ("PRIVATE builds, never publish", ()),
+    "private": ("All private builds", ()),
 }
 
 
@@ -513,7 +520,8 @@ def group_commands(groups: dict[str, list[str]], builds: Sequence[Command]) -> l
                 kind = "private" if known[name].private else "public"
                 raise ToolError(f"build-for: '{name}' is a {kind} build, it cannot be in '{group}'")
         if names:
-            result.append(Command(f"for-{group}", label, chain=(*before, *(f"build {name}" for name in names))))
+            result.append(Command(f"for-{group}", label, chain=(*before, *(f"build {name}" for name in names)),
+                                  private=group == "private"))
     return result
 
 
@@ -595,7 +603,7 @@ def print_menu() -> None:
         if not commands:
             continue
         print(f"\n  {category.upper()}")
-        rows = [(number, c.label, describe(possible_steps(c.chain)), c.name)
+        rows = [(number, c.title, describe(possible_steps(c.chain)), c.name)
                 for number, (section, c) in entries.items() if section == category]
         wide = max(len(label) for _, label, _, _ in rows)
         texts = [f"{label:<{wide}}   {steps}" if steps else label for _, label, steps, _ in rows]
@@ -629,7 +637,7 @@ def build_parser() -> argparse.ArgumentParser:
         group = categories.add_parser(category, help=", ".join(c.name for c in commands))
         names = group.add_subparsers(dest="command", metavar="command", required=True)
         for command in commands:
-            text = f"{command.label}: {describe(command.chain)}" if command.chain else command.label
+            text = f"{command.title}: {describe(command.chain)}" if command.chain else command.title
             p = names.add_parser(command.name, help=text, description=text)
             if command.options:
                 command.options(p)
@@ -648,7 +656,7 @@ def main(argv: list[str] | None = None) -> int:
             return run_menu()
         if len(argv) == 1 and argv[0] in COMMANDS:
             for command in all_commands()[argv[0]]:
-                print(f"  build.py {argv[0]} {command.name:<20} {command.label}")
+                print(f"  build.py {argv[0]} {command.name:<20} {command.title}")
             return 2  # nothing was done: a workflow that forgot the name must not pass
         args = build_parser().parse_args(argv)
         if not works_here(args.entry):

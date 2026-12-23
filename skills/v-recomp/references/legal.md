@@ -17,7 +17,7 @@ So a recomp has two kinds of build:
 | Public | Runtime, interpreter or JIT, UI. Reads the player's copy at run time | Pages, releases |
 | Local AOT | Code generated from the player's copy | Only the machine that built it |
 
-Private builds that bundle game data are a local convenience: separate output folder, a visible "do not redistribute" label, refused by packaging.
+Private builds that bundle game data are a local convenience: a separate folder (`build/private/`), `(! Do not redistribute)` to the left of the name, refused by packaging.
 
 A few in-game screenshots at native resolution are acceptable for the README. Logos, icons and banners are original artwork.
 
@@ -40,6 +40,8 @@ The check covers the current files, not git history. If game data was ever commi
 
 - Default is AGPL-3.0-only. It can include MIT, LGPL-2.1-or-later and GPL-3.0-compatible code. **GPL-2.0-only code is not compatible.** Check each source's actual license; "GPL" alone is not enough.
 - Keep every original header. Record project, author, license and affected files in `THIRD_PARTY_LICENSES.md` in the commit that adds the code, and ship the notices in every package.
+- MIT, BSD and similar licenses ask for the **copyright line and the license text**, not only a name and a link. Put the full texts in `THIRD_PARTY_LICENSES.md`: packages already include that file.
+- With more than one license, the README has a closed table of what is under which: "everything not listed below" first, then the exceptions. Never "including…". Headers in every file are not needed.
 - No license file means no permission to reuse the code.
 - For downloaded music, sounds and fonts, read the license **inside the archive**, not only the web page: it may require an exact credit line. Copy that line as written, and record every change made to the file, such as conversion or volume.
 
