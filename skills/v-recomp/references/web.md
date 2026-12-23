@@ -28,17 +28,16 @@ With threads, keep a working fallback such as `?threads=0`. The isolation servic
 
 ## Saves
 
+- All Pages sites of one owner share the same browser storage. Put the project name in every key, database and IDBFS mount path: see [web-portal.md](web-portal.md#shared-browser-storage).
 - Keep saves in IndexedDB and flush after every write; do not rely on page unload.
 - Always offer ZIP export and import, in a format the native builds accept. Browser storage can be cleared without warning.
 - Back up the existing save before overwriting it.
 
-## Portal
+## Page around the game
 
-One page with clear stages: loading, choose file, ready, running. Play is always an explicit click, which also unlocks audio. Save management works without the game loaded. Shared layout is separate from the per-game theme, and project identity and feature switches sit in one config file.
+Whatever the page looks like: Play is an explicit click, which also unlocks audio; saves can be managed without starting the game; keyboard, touch and gamepad work at desktop and phone widths. Load the page script that defines `Module` before Emscripten's generated script.
 
-Use original artwork in the spirit of the game. Check keyboard, touch and gamepad, desktop and phone widths, visible focus and contrast.
-
-Hell2k's `web/` and `docs/WEB_PORTAL.md` are the reference for reusing the portal. Load the portal script before Emscripten's generated script, so its `Module` configuration is seen.
+A complete portal is available and optional: see [web-portal.md](web-portal.md).
 
 ## Paths
 
