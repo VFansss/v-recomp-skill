@@ -72,6 +72,22 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 **B5. Names match across categories.** What `build web` produces is what `run web` starts.
 
+**B6. The name of a finished file matters.** It is what a player sees in the downloads folder, sends to a friend or quotes in a bug report, far from the page that explained it. It must say by itself what it is:
+
+`<project>-<version>-<system>-<processor>[-<variant>].<extension>`
+
+| File | Example |
+| --- | --- |
+| For players | `mygame-1.2.0-windows-x64.zip`, `mygame-1.2.0-android-arm64.apk` |
+| Not for players | `mygame-1.2.0-android-arm64-debug.apk`, `…-unsigned.apk` |
+| Private | `DO-NOT-REDISTRIBUTE-mygame-1.2.0-android-arm64.apk` |
+
+- **The version is always there**, read from `VERSION`, never typed by hand. Without it, two downloads of different versions look the same.
+- **The plain name is the one for players.** A variant is written only when the file is something else, so `release` is never needed.
+- Lower case, hyphens, no spaces. Systems and processors are written as in the commands: `windows`, not `win`; `x64`, `arm64`, or `universal` when one file fits all.
+- Programs and folders **inside** a package keep a fixed name (`mygame.exe`), so shortcuts and saves survive an update.
+- One function in `build.py` makes the name for every package. Workflows find the files with a pattern such as `mygame-*-windows-x64.zip`.
+
 ## C. Honesty
 
 **C1. The last lines say what happened**: what was built, which variant, where the file is or which address to open.
