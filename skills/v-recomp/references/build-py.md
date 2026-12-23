@@ -23,9 +23,8 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 | `run` | `windows`, `linux`, `macos`, `web` (remove it when there is no web target) | `dev` (live reload), `relay` |
 | `install` | `tools` | Rarely anything: see below |
 | `check` | `legal`, `python`, `cpp` | `server`, `browser` |
-| `project` | `info`, `bump-patch`, `bump-minor` | `icons`, `sync` |
+| `project` | `info`, `bump-patch`, `bump-minor`; internal: `check-version`, `release-notes` | `icons`, `sync` |
 | `chain` | `build-run-windows` and siblings, `check-all`; `for-testing` and `for-release` from `config/build-for.json` | `build-run-web`, `for-private` |
-| `internal` | `check-version`, `release-notes`, for the release workflow | Runners used by scripts, builds only for debugging |
 
 **Steps that builds need are functions**, called at the start of the commands that need them: `need_framework()` checks out the submodule and applies `patches/`, `need_game()` finds or asks for the player's copy and unpacks it into `work/`, `need_game_code()` calls both and writes the generated code. Each returns at once when its mark is current. Before replacing a patched submodule, `git stash` it, so that no hand-made edit is lost. hell2k's `build.py` has all three.
 

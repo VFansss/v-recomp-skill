@@ -13,7 +13,7 @@ A long-lived branch such as `dev` or `release/1.x` is acceptable when it solves 
 The release workflow joins two lists:
 
 1. GitHub's generated notes: merged pull requests and new contributors.
-2. `build.py internal release-notes <tag>`: whatever reached `master` without a pull request since the previous tag, grouped by Conventional Commit type, including branches merged locally.
+2. `build.py project release-notes <tag>`: whatever reached `master` without a pull request since the previous tag, grouped by Conventional Commit type, including branches merged locally.
 
 It recognises pull requests by GitHub's default subjects, `Merge pull request #N` and `title (#N)`. Use merge or squash and keep those subjects: a rebase merge leaves neither, so its commits appear in both lists.
 
@@ -140,7 +140,7 @@ Stage only the files to publish in `site/`; do not upload a whole build folder. 
 
 Only when the owner asks:
 1. Bump `VERSION` through a pull request.
-2. On the merged `master` commit: `py build.py chain check-all`, then `py build.py internal check-version vX.Y.Z`.
+2. On the merged `master` commit: `py build.py chain check-all`, then `py build.py project check-version vX.Y.Z`.
 3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 The workflow refuses a tag that does not match `VERSION` or is not on `master`. A `-rc.1` style suffix publishes a pre-release.

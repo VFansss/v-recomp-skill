@@ -14,7 +14,7 @@ Points are numbered so that a project can name the ones it follows or leaves out
 
 Even a small project gains from it: nobody has to remember whether it uses npm or Bun, or what its scripts are called. Move to the full one when the project needs native builds, packages or releases. Both use the same table, so its entries are copied over with the `script()` helper.
 
-**The idea:** every command belongs to one of six categories, the same in every project, plus `internal` for what people do not use. What changes between projects is only the list inside each category.
+**The idea:** every command belongs to one of six categories, the same in every project. What changes between projects is only the list inside each category.
 
 ## A. Commands
 
@@ -28,7 +28,6 @@ Even a small project gains from it: nobody has to remember whether it uses npm o
 | `check` | Tests, game-data check, other checks | Change anything under version control |
 | `project` | What looks after the repository: `info`, version bump, icons, synchronising values | Build, run or test the game |
 | `chain` | Joins commands of the other categories | Have logic of its own |
-| `internal` | Commands used only by workflows, scripts or debugging | Be needed by a person |
 
 **A2. Chains are welcome.** Joining commands, such as build and run, is useful and has its own category, so the others stay simple. A chain runs its steps in order, stops at the first failure, and only calls existing commands. Its name says what it does: `build-run-windows`, `check-all`. Compiling the tests before running them is part of `check cpp`, not a chain.
 
@@ -38,7 +37,7 @@ Even a small project gains from it: nobody has to remember whether it uses npm o
 
 **A5. Common options have the same name everywhere:** `--lan`, `--port`, `--jobs`.
 
-**A6. Nothing exists that the menu does not show.** `build.py` is the only entry point, for people and pipelines, and there are no hidden commands. The ones people do not need, such as `check-version` and `release-notes` for the release workflow, are in `internal`: last in the menu, without a number, each saying who uses it. A test compares the menu with the table.
+**A6. Nothing exists that the menu does not show.** `build.py` is the only entry point, for people and pipelines, and there are no hidden commands. The ones people do not need, such as `check-version` and `release-notes` for the release workflow, stay in their own category and have the mark `internal=True`. The menu gathers them in a last section, `INTERNAL`, without a number, each saying who uses it. To move a command in or out, change the mark: its name stays the same, so no workflow breaks. A test compares the menu with the table.
 
 **A7. The project declares, the program does the rest.** Each project has one table of its commands: category, name, description, steps. Menu, help and command line all come from it, so they cannot disagree. The table stays in Python: in a JSON file it would save few lines and need code to read and check it. JSON is for **choices**, such as `build-for.json`, not for instructions.
 
@@ -109,7 +108,7 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 ## F. Menu
 
-**F1. All commands are shown, divided by category**, with a title for each. Longer variants go further down. Chains are the last numbered section, from the shortest to the longest. `internal` closes the menu, without numbers.
+**F1. All commands are shown, divided by category**, with a title for each. Longer variants go further down. Chains are the last numbered section, from the shortest to the longest. Internal commands close the menu, without numbers.
 
 **F2. A number starts the command, with no further questions.** The first digit is the category (1 build, 2 run, 3 install, 4 check, 5 project, 6 chain), so adding a build does not change the numbers of the others. At most nine per category. Numbers are for the menu only: scripts and pipelines use names.
 

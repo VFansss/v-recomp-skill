@@ -64,11 +64,11 @@ These run the commands above in order and stop at the first failure.
 
 ### Internal
 
-Not for people. The menu lists them without a number.
+Commands of the categories above that people do not need. The menu lists them last, without a number.
 
 | Command | Who uses it |
 | --- | --- |
-| `py build.py internal check-version <tag>` | Release workflow: the tag must match `VERSION` |
-| `py build.py internal release-notes <tag>` | Release workflow: changes that reached `master` without a pull request |
+| `py build.py project check-version <tag>` | Release workflow: the tag must match `VERSION` |
+| `py build.py project release-notes <tag>` | Release workflow: changes that reached `master` without a pull request |
 
 No game data is needed to build or test.
