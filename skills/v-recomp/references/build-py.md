@@ -53,7 +53,7 @@ Every new command goes into `BUILDING.md` in the same commit.
 - Windows npm tools are `.cmd` files: resolve them with `shutil.which`, not by bare name.
 - Emscripten on Windows may ship `emcc.exe` or `emcc.bat`. Look for both.
 - Android's Gradle may need an older JDK than the machine default. Let `build.py` choose one instead of asking users to change `JAVA_HOME`.
-- MinGW executables need static runtimes, or their DLLs shipped alongside. The compiler on GitHub (MSYS2) links them as DLLs while others, such as w64devkit, link them statically: the program works for the developer and does not start for players. The template links with `-static`. When adding libraries, also check the import table while packaging, as `windows_exe_imported_dlls` in smashset-forever's `build.py` does.
+- MinGW executables need static runtimes, or their DLLs shipped alongside. The compiler on GitHub (MSYS2) links them as DLLs while others, such as w64devkit, link them statically: the program works for the developer and does not start for players. The template links with `-static`. When adding libraries, also check the import table while packaging, as `missing_dlls` in hell2k's `build.py` does: every imported DLL must be in the package or in Windows' `System32`. Test it by starting the packaged program with only the Windows folders in `PATH`.
 - When the same value appears in several files (version, links), generate the copies from one source and add a check that fails if they differ.
 - Before publishing, start the packaged program from an empty folder elsewhere: it finds files it used only by luck.
 - Tests in Python or Node must say which binary they run, or an old one passes for the new code.

@@ -96,7 +96,7 @@ class BuildCliTests(unittest.TestCase):
         parser = build.build_parser()
         for path in sorted((ROOT / ".github").rglob("*.yml")):
             for line in path.read_text(encoding="utf-8").splitlines():
-                match = re.search(r"python3? build\.py ([^|&;>#]+)", line)
+                match = re.search(r"python3? build\.py ([^|&;>#)]+)", line)
                 if match and not line.lstrip().startswith("#"):
                     with self.subTest(file=path.name, line=line.strip()):
                         try:

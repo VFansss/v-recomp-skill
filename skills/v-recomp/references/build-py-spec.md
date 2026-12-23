@@ -119,4 +119,4 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 ## Bringing an existing project in line
 
-One section at a time, starting from D. Workflows, tests and habits know the old names, so keep each old name working as a hidden alias of the new one until nothing uses it. Move the workflows in the same pull request, and remove the alias in a later one.
+One section at a time, starting from D. Before changing anything, download what the current pipeline produces and inspect it: it may already be broken. Workflows, tests and habits know the old names, so move the workflows in the same pull request. Then either keep each old name as a hidden alias for a while, or make it stop with a message that gives the new one.

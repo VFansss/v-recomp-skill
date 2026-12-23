@@ -25,6 +25,7 @@ A few in-game screenshots at native resolution are acceptable for the README. Lo
 
 `tools/publish_check.py` reads `config/publish_check.json` and works in two modes:
 - `build.py check legal` scans tracked and non-ignored files. `build.py chain check-all` runs it first.
+- **Generated code inside a compiled program** cannot be recognised by names or headers. Put a text such as `MYGAME-NO-GAME-CODE` in the stub source that is linked only when no generated code is, and refuse a finished program without it, as hell2k's `tools/publish_check.py` does. It fails safe: forgetting the text blocks a legal build and cannot let a private one through.
 - `build.py check legal dist/x.zip` scans built folders and archives, including the contents of APKs and zips.
 
 The second mode matters because outputs are gitignored: a repository scan passes even when the bundle about to be uploaded contains game data. Run it in CI on exactly what gets uploaded.
