@@ -6,15 +6,41 @@ It is opinionated: it records what worked in [hell2k](https://github.com/VFansss
 
 ## Install
 
+You need [Node.js](https://nodejs.org) and Git. On any system:
+
 ```
-npx skills add VFansss/v-recomp-skill --skill '*' -g -a claude-code -a codex -a antigravity
+npx skills add VFansss/v-recomp-skill --skill '*' -g
 ```
 
-`--skill '*'` also installs the two [commands](#commands). From a local clone, replace the repository name with `.`. Update with `npx skills update -g`. In PowerShell use `npx.cmd` if scripts are blocked.
+It asks which of your agents should get it. `-g` makes it available in all your projects, and `--skill '*'` includes the two [commands](#commands). Then open a **new** agent session.
+
+| You want | Change |
+| --- | --- |
+| No questions | Name the agents and add `-y`: `-a claude-code -a codex -a antigravity -y` |
+| Only in one project, shared with whoever clones it | Run it in that project without `-g`, and commit the files it creates |
+| To try your own changes | In a local clone, use `.` instead of `VFansss/v-recomp-skill` |
+
+Avoid `--all`: it creates a folder for every agent it knows, even those you do not use. In PowerShell write `npx.cmd` if scripts are blocked.
+
+## Update
+
+New versions do not arrive by themselves. To get the latest from this repository:
+
+```
+npx skills update -g
+```
+
+| Command | What it does |
+| --- | --- |
+| `npx skills check -g` | Says whether there is something new, without installing it |
+| `npx skills list -g` | Shows what is installed, and for which agents |
+| `npx skills remove -g v-recomp v-braindump v-recomp-learn` | Uninstalls it |
+
+An update replaces the installed copy, so do not edit that one: change a clone or a fork. If this repository gains a new skill, run the install command again to get it.
 
 ## Use
 
-Install it, then open a **new** agent session in the project folder. Ask in plain words, in any language, and name the skill so it is certain to load. In Claude Code you can also type `/v-recomp`.
+Open a new agent session in the project folder. Ask in plain words, in any language, and name the skill so it is certain to load. In Claude Code you can also type `/v-recomp`.
 
 ### Start a new project
 
