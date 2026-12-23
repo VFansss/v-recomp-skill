@@ -19,13 +19,14 @@ Projects legitimately diverge. What matters is knowing which differences are fin
 - `build.py` is the single entry point: Python 3, stdlib only, native on every OS. No WSL2, no required shell scripts.
 - `BUILDING.md` always exists and is linked from `README.md`. People build either with `build.py` or by reading it, so the two must agree.
 - Original game files and reference repositories stay in gitignored folders; `.references/` is read-only.
-- The root `VERSION` file is the only version source, so every app, build and tag carries the same number. Agents never bump MAJOR.
+- Agents never bump the MAJOR version.
 - Tests run without game data. Repository content is in English; talk to the user in their language.
 
-**Default.** Use these unless the project gives a reason not to, and record the reason in `docs/LEARNINGS.md`.
+**Default.** Guidelines, not laws: use them unless the project gives a reason not to or the owner confirms another choice. Record it in `docs/LEARNINGS.md` and stop proposing the default.
 - C++20, CMake presets, Ninja, SDL3; Emscripten for web; Gradle + NDK for Android.
 - AGPL-3.0-only, with separately licensed MIT files where work is meant for upstream projects.
 - Features on `feature/*` branches, pull requests into `master`, `vX.Y.Z` tags on `master`; Conventional Commits. Other strategies are fine only with a reason and the owner's explicit request: see [ci-release.md](references/ci-release.md).
+- One root `VERSION` file, so every app, build and tag carries the same number.
 - Shared source in `src/`, platform projects in `android/` and `web/`, online services in `server/`, common settings in `config/`: see [project-layout.md](references/project-layout.md).
 - Web build on GitHub Pages, deployed from `master` after CI is green; native packages from `v*` tags.
 - Online features on a small relay with a pure core plus Bun and Cloudflare Worker adapters.

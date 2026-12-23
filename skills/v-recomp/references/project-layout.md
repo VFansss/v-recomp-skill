@@ -1,6 +1,6 @@
 # Project layout and documents
 
-These are suggestions: every repository has its own story. They work well for a monorepo whose builds are cross-platform by design. Diverge when there is a reason, and write the reason in `docs/LEARNINGS.md`.
+**This is a guideline, nothing here is set in stone.** Every repository has its own story. The layout works well for a monorepo whose builds are cross-platform by design. If the owner confirms a different choice, that choice is right for that project: follow it, note it in `docs/LEARNINGS.md`, and do not keep proposing the default. Agents suggest changes to an existing layout; they do not reorganise it on their own.
 
 ## Folders
 
@@ -8,7 +8,7 @@ These are suggestions: every repository has its own story. They work well for a 
 | --- | --- |
 | `src/` | The shared source: core logic (`src/core/`) and native host code (`src/app/` or `src/platform/`) |
 | `android/`, `web/` | One folder per platform that needs its own project or front end around the shared source |
-| `server/` | Associated online services. Call it `worker/` if it is only a Cloudflare Worker |
+| `server/` | Associated online services, whatever they run on: Cloudflare Worker, Bun, anything else |
 | `config/` | Switches and settings shared by several apps: timings, control mappings, feature flags, project identity, `publish_check.json` |
 | `media/` | Original material about the project that anything can reuse: logo, banner, social preview, `media/screenshots/` for the README |
 | `packaging/` | What one platform's package needs: icons, manifests, installer files, in `packaging/<platform>/` |
@@ -29,9 +29,9 @@ Boundaries that are easy to blur:
 
 ## `VERSION`
 
-One file in the root, one version for everything: native apps, Android, web, server, release tags. Each build reads it; nobody types a version anywhere else. This lets a bug report or two devices that must talk to each other be compared at a glance. Bump rules are in [ci-release.md](ci-release.md).
+Best practice for every project: one file in the root, one version for everything: native apps, Android, web, server, release tags. Each build reads it; nobody types a version anywhere else. This lets a bug report or two devices that must talk to each other be compared at a glance. Bump rules are in [ci-release.md](ci-release.md).
 
-A component published separately with its own life, such as a library, may have its own version. Wire protocols and save formats need their own number too, since they change for different reasons.
+Then decide case by case. A library published on its own may need its own version, and wire protocols and save formats usually carry a separate number because they change for different reasons.
 
 ## `.references/`
 
@@ -44,11 +44,11 @@ It is strictly read-only: a reference must still show what its author wrote. Nev
 
 `NOTES.md` inside it is the index. Record upstream URL, commit, license, and **what to take from each entry**, down to file names: "GE renderer: `ge.cpp`, `ge_gl.cpp`" saves the next session an hour; "useful PSP project" does not. Consult it before designing something from scratch.
 
-Because it is not in git, **it has no backup** and a fresh clone or worktree does not have it. Keep the ISO safe elsewhere, and put facts others need in `docs/`.
+It is not in git, so it is not backed up and a fresh clone or worktree does not have it. That is accepted; just be aware of it, and put facts others need in `docs/`.
 
 ## Documents
 
-Documents live in `docs/` or in the root, unless the project is organised differently for a reason. Root: what people and tools look for there (`README.md`, `BUILDING.md`, `AGENTS.md`, licenses). Everything else goes in `docs/` by default. One topic, one file, one place; link instead of repeating.
+Root, `docs/` or a bit of both is an arbitrary choice, and any of them is fine. With only a few documents, prefer `docs/`: it keeps the root readable. `README.md`, `BUILDING.md`, `AGENTS.md` and the licenses stay in the root, where people and tools look for them. In an existing project, follow what is already there.
 
 | Document | When | Contents |
 | --- | --- | --- |
@@ -65,15 +65,17 @@ Documents live in `docs/` or in the root, unless the project is organised differ
 
 Significant challenges that were not trivial to overcome and would help here or in other projects. Some of these may never have been written down by anyone, so write them for a stranger: symptom, what misled us, root cause, fix, how it was verified, the test that covers it. Note dead ends too.
 
-Also record decisions with their reason. Do not log routine work; git does that. Short confirmed facts (addresses, hashes) may stay at the bottom until they deserve their own document.
+Also record decisions with their reason. Leave routine work to git. A long, mixed file is not a problem in itself: a lesson written untidily beats one that is lost. Make it easy to scan with two marks in the titles:
+- **Important**: read this before touching the area; ignoring it costs hours or breaks something.
+- **Reusable**: applies beyond this game, so it is a candidate for this skill.
 
-Mark each lesson that applies beyond this game as **Reusable**: those are candidates for this skill. Write it in the commit that solved the problem, while the details are fresh. Mark guesses as hypotheses.
+Short confirmed facts (addresses, hashes) can stay at the bottom until they deserve their own document. Write it in the commit that solved the problem, while the details are fresh. Mark guesses as hypotheses.
 
 ### `BACKLOG.md`
 
 Next steps in broad strokes, and problems found but not fixed yet. When you notice an unrelated bug while working, add a line here instead of widening the current change or forgetting it.
 
-One line per item, with enough context to understand it in three months. Delete finished items: history is in git. If the project uses GitHub Issues, pick one of the two as the main list.
+One line per item, with enough context to understand it in three months. Delete finished items: history is in git. Old items are not a problem in themselves. When many look stale, propose a clean-up to the owner with the list of what you would remove; do not prune open items on your own.
 
 ### `COMPATIBILITY.md`
 
