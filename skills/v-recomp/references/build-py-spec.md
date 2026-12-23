@@ -33,7 +33,9 @@ The skeleton made by `scaffold.py` follows it. These are the requirements every 
 
 ## B. Platforms and variants
 
-**B1. Platforms are called** `windows`, `linux`, `macos`, `web`, `android`: the name says what comes out. A desktop build is made on its own system, so the menu shows only yours, and asking for another one gives an error that says so. No aliases, and no preset names on the command line.
+**B1. Command names are smart, expressive and useful.** That is the requirement; the names in this document are good defaults, not carved in stone. Someone who reads a name should know what comes out. The defaults for platforms are `windows`, `linux`, `macos`, `web`, `android`.
+
+In a cross-platform project every system has commands that work and read well. The system used for development may come first and have more of them: extra variants, shortcuts, a richer `testing` list. Asking for a build this system cannot make gives an error that says so.
 
 **B2. Variants belong to the project.** One has a build with generated code, another a single-file page, another none. A variant is one more entry in the table, with its own name (`web`, `web-aot`, `web-single`). The plain name is always the public version. The presence of some file on the disk never changes what is built.
 
