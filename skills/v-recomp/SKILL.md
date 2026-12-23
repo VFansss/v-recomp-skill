@@ -100,4 +100,10 @@ At the end of a milestone, ask what was learned that would help a different game
 
 Where it goes: experience tied to a kind of game (a console, an old PC system, a method) in its file under `references/knowledge/`; anything valid for every project in the topic files. A new console gets a new file there, with the same outline as `psp.md`: reference repositories with commit, license and what to take; first steps; traps; measured results; what is not known yet. Add its row to the table above. When you check or change one of these files, update its "Last reviewed" date.
 
-Propose the change to the user and make it in the skill's source repository, never in the installed copy, which the next update overwrites.
+When the user asks to add something to the skill, or agrees to your proposal:
+
+1. Work in the source repository, <https://github.com/VFansss/v-recomp-skill>, never in the installed copy, which the next update overwrites. Use the user's local clone if there is one (ask where), otherwise clone it into a temporary folder.
+2. Pull first. Search for the topic and correct or extend what is there instead of adding a second version of it.
+3. Write it so that it helps a different game: symptom, cause, fix. Say how it was verified, or that it was not. The repository is public: no personal paths, secrets, private project names or game data.
+4. Run the tests described in its `README.md`, show the user the change, and commit. Push only with the user's permission; people without write access open a pull request or keep a fork.
+5. Remind the user to run `npx skills update -g`, so that other projects receive it.
