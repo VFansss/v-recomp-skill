@@ -15,11 +15,13 @@ Rules for contributors and coding agents.
 - `src/core/` is standard C++20 with no SDL or OS headers. Platform code lives outside it.
 
 ## 3. Knowledge base
-- Read `docs/LEARNINGS.md` before investigating addresses, imports, formats or build problems.
-- Record every confirmed finding, trap and decision there, in the same commit that discovered it.
+- Read `docs/LEARNINGS.md` before investigating a problem. Add significant challenges and decisions in the commit that settles them, written so that other projects can use them.
+- Put next steps and problems you notice but do not fix in `docs/BACKLOG.md`. Delete finished items.
+- When known, document the save format in `docs/SAVEDATA.md` and the status of each part of the game in `docs/COMPATIBILITY.md`.
+- Documents live in `docs/` or in the root.
 
 ## 4. References
-- `.references/` is gitignored and strictly read-only. Start from `.references/NOTES.md`.
+- `.references/` is gitignored and strictly read-only: cloned repositories, the game copy, anything useful that must not be committed. Start from `.references/NOTES.md`.
 - Adapt patterns to this project; check the license before reusing code.
 
 ## 5. Tests and commits

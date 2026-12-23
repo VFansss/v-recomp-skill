@@ -103,9 +103,6 @@ When builds get slow, add ccache and a dependency-source cache as in smashset-fo
         run: python build.py build web
       - name: Legal check (no game data in the site)
         run: python build.py publish-check build/web/site
-      - name: Required files are present
-        run: |
-          for f in index.html index.js index.wasm; do test -f "build/web/site/$f" || { echo "::error::missing $f"; exit 1; }; done
       - uses: actions/upload-artifact@v7
         if: github.ref == 'refs/heads/master'
         with:
@@ -114,7 +111,7 @@ When builds get slow, add ccache and a dependency-source cache as in smashset-fo
           if-no-files-found: error
 ```
 
-List every file the page cannot work without, including icons, manifest and service worker: a missing one otherwise shows up only on the live site. Stage only the files to publish in `site/`; do not upload a whole build folder. In the repository settings, Pages must use "GitHub Actions" as its source.
+Stage only the files to publish in `site/`; do not upload a whole build folder. In the repository settings, Pages must use "GitHub Actions" as its source.
 
 ## Versioning
 

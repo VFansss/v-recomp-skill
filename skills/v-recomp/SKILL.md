@@ -19,13 +19,14 @@ Projects legitimately diverge. What matters is knowing which differences are fin
 - `build.py` is the single entry point: Python 3, stdlib only, native on every OS. No WSL2, no required shell scripts.
 - `BUILDING.md` always exists and is linked from `README.md`. People build either with `build.py` or by reading it, so the two must agree.
 - Original game files and reference repositories stay in gitignored folders; `.references/` is read-only.
-- The root `VERSION` file is the only version source. Agents never bump MAJOR.
+- The root `VERSION` file is the only version source, so every app, build and tag carries the same number. Agents never bump MAJOR.
 - Tests run without game data. Repository content is in English; talk to the user in their language.
 
 **Default.** Use these unless the project gives a reason not to, and record the reason in `docs/LEARNINGS.md`.
 - C++20, CMake presets, Ninja, SDL3; Emscripten for web; Gradle + NDK for Android.
 - AGPL-3.0-only, with separately licensed MIT files where work is meant for upstream projects.
 - Features on `feature/*` branches, pull requests into `master`, `vX.Y.Z` tags on `master`; Conventional Commits. Other strategies are fine only with a reason and the owner's explicit request: see [ci-release.md](references/ci-release.md).
+- Shared source in `src/`, platform projects in `android/` and `web/`, online services in `server/`, common settings in `config/`: see [project-layout.md](references/project-layout.md).
 - Web build on GitHub Pages, deployed from `master` after CI is green; native packages from `v*` tags.
 - Online features on a small relay with a pure core plus Bun and Cloudflare Worker adapters.
 
@@ -67,7 +68,7 @@ To bring a project in line, compare it with this skill and report the difference
 | --- | --- |
 | What may be published, licenses, clean-room boundaries | [legal.md](references/legal.md) |
 | Recomp or reimplementation, first experiments, runtime traps | [approach.md](references/approach.md) |
-| Folders, `.references/`, LEARNINGS, AGENTS.md | [project-layout.md](references/project-layout.md) |
+| Folders, `.references/`, which documents to write and where | [project-layout.md](references/project-layout.md) |
 | Adding or changing `build.py` commands and presets | [build-py.md](references/build-py.md) |
 | Branches, changelog, CI, releases, Pages deploy, versioning, GitHub page (topics, social preview) | [ci-release.md](references/ci-release.md) |
 | GitHub rulesets, secret blocking, what agents must not bypass | [github-protection.md](references/github-protection.md) |
@@ -79,4 +80,4 @@ To bring a project in line, compare it with this skill and report the difference
 
 ## Keeping this skill current
 
-At the end of a milestone, ask what was learned that would help a different game. Only that belongs here; facts about one game stay in its `docs/LEARNINGS.md`. Propose the change to the user and make it in the skill's source repository, never in the installed copy, which the next update overwrites.
+At the end of a milestone, ask what was learned that would help a different game. Start from the lessons marked **Reusable** in `docs/LEARNINGS.md`. Only those belong here; facts about one game stay in its `docs/LEARNINGS.md`. Propose the change to the user and make it in the skill's source repository, never in the installed copy, which the next update overwrites.
