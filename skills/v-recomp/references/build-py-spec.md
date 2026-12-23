@@ -4,21 +4,22 @@
 
 The skeleton made by `scaffold.py` follows it. These are the requirements every project's `build.py` should meet. Each has a number, so that a project can say which ones it meets and which it leaves out on purpose. How to write the code is in [build-py.md](build-py.md).
 
-**The idea:** every command belongs to one of five categories, the same in every project. What changes between projects is only the list inside each category.
+**The idea:** every command belongs to one of six categories, the same in every project. What changes between projects is only the list inside each category.
 
 ## A. Commands
 
-**A1. Five categories:**
+**A1. Six categories:**
 
 | Category | Contains | Never does |
 | --- | --- | --- |
 | `build` | Produces a build | Start it |
-| `run` | Starts or serves a build | Compile, unless the entry is a chain |
+| `run` | Starts or serves a build | Compile |
 | `install` | Prepares the machine: dependencies, tools, SDKs, the player's files | Build the game |
-| `verify` | Tests, game-data check, other checks | Change anything under version control |
+| `check` | Tests, game-data check, other checks | Change anything under version control |
 | `project` | What looks after the repository: `info`, version bump, icons, synchronising values | Build, run or test the game |
+| `chain` | Joins commands of the other categories | Have logic of its own |
 
-**A2. Chains are welcome.** A command can join others, such as build + run. It belongs to the category of **what you have at the end**: build + run is in `run`; tests + package is in `build`. It runs its steps in order and stops at the first failure. It only calls existing commands and has no logic of its own. A chain that builds and then starts `web` is called `build-web`.
+**A2. Chains are welcome.** Joining commands, such as build and run, is useful and has its own category, so the others stay simple. A chain runs its steps in order, stops at the first failure, and only calls existing commands. Its name says what it does: `build-run-windows`, `check-all`. Compiling the tests before running them is part of `check cpp`, not a chain.
 
 **A3. Same form on the command line:** `build.py <category> <name>`, for example `build.py run web`. The category alone lists its commands and exits with an error code, so that a workflow which forgot the name does not pass.
 
@@ -32,7 +33,7 @@ The skeleton made by `scaffold.py` follows it. These are the requirements every 
 
 ## B. Platforms and variants
 
-**B1. Platforms are called** `desktop` (the computer you are on), `web`, `android`. Use `windows`, `linux`, `macos` only to build for a system other than your own. One name for the desktop lets the same workflow line run on all three systems. No aliases, and no preset names on the command line.
+**B1. Platforms are called** `windows`, `linux`, `macos`, `web`, `android`: the name says what comes out. A desktop build is made on its own system, so the menu shows only yours, and asking for another one gives an error that says so. No aliases, and no preset names on the command line.
 
 **B2. Variants belong to the project.** One has a build with generated code, another a single-file page, another none. A variant is one more entry in the table, with its own name (`web`, `web-aot`, `web-single`). The plain name is always the public version. The presence of some file on the disk never changes what is built.
 
@@ -42,11 +43,11 @@ The skeleton made by `scaffold.py` follows it. These are the requirements every 
 
 | List | Command | Who changes it |
 | --- | --- | --- |
-| `testing` | `build for-testing` | Anyone, any time. `config/build-for.local.json`, ignored by git, replaces it on one computer |
-| `release` | `build for-release`, which runs `verify all` first | A pull request: the release workflow uses it too |
-| `private` | `build for-private` | A pull request. Never used by a workflow |
+| `testing` | `chain for-testing` | Anyone, any time. `config/build-for.local.json`, ignored by git, replaces it on one computer |
+| `release` | `chain for-release`, which runs `chain check-all` first | A pull request: the release workflow uses it too |
+| `private` | `chain for-private` | A pull request. Never used by a workflow |
 
-An empty or missing list has no command. A single build, such as the site, needs no list. The file only says **which** builds: how each is made, and whether it is private, is in the code. `build.py` refuses a private build in a public list, so a mistake in the file cannot publish game data. Builds this system cannot make are skipped and named at the end.
+An empty or missing list has no command. A single build, such as the site, needs no list. The file only says **which** builds: how each is made, and whether it is private, is in the code. `build.py` refuses a private build in a public list, so a mistake in the file cannot publish game data. Builds this system cannot make are skipped and named at the end; if it can make none of them, the command fails.
 
 **B5. Names match across categories.** What `build web` produces is what `run web` starts.
 
@@ -56,7 +57,7 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 **C2. Skipped work is listed at the end**, with the reason. On CI, a skipped part that was expected is an error.
 
-**C3. `verify` and packaging never use an old program.** They compile first, which takes a moment when nothing changed, or say clearly that they did not. For `verify` this is not a chain: compiling its tests is part of testing.
+**C3. `check` and packaging never use an old program.** They compile first, which takes a moment when nothing changed, or say clearly that they did not.
 
 **C4. Errors say what to do next**, without a traceback, and exit with a code other than zero.
 
@@ -86,13 +87,15 @@ An empty or missing list has no command. A single build, such as the site, needs
 
 ## F. Menu
 
-**F1. All commands are shown, divided by category**, with a title for each. A last section, CHAINS, holds every command that joins steps or goes through more than one category, from the shortest to the longest: the further down, the more it does.
+**F1. All commands are shown, divided by category**, with a title for each. Longer variants go further down. Chains are the last section, from the shortest to the longest.
 
-**F2. A number starts the command, with no further questions.** The first digit is the section (1 build, 2 run, 3 install, 4 verify, 5 project, 6 chains), so adding a build does not change the numbers of the others. At most nine per section. Numbers are for the menu only: scripts and pipelines use names.
+**F2. A number starts the command, with no further questions.** The first digit is the category (1 build, 2 run, 3 install, 4 check, 5 project, 6 chain), so adding a build does not change the numbers of the others. At most nine per category. Numbers are for the menu only: scripts and pipelines use names.
 
-**F3. Labels are the job names of the pipeline**: `Build - Windows x64`, then `Build - Windows x64 + debug`, longer variants further down. Chains write the categories they go through in capitals, the result last: `BUILD + RUN - Windows x64`. `build.py` works them out from the steps, so they cannot be wrong. Each entry also shows its command, so the menu teaches the command line.
+**F3. Each entry shows its command**, so the menu teaches the command line. Builds are called like the jobs of the pipeline: `Build - Windows x64`.
 
-**F4. The public version is always in the menu.** Obvious, and it has been forgotten.
+**F4. A chain shows the result first, then its steps**, with the categories in capitals: `Run fresh Windows x64 build`, `BUILD > RUN`. `build.py` writes the steps from the chain itself, so they cannot be wrong.
+
+**F5. The public version is always in the menu.** Obvious, and it has been forgotten.
 
 ## G. Code
 

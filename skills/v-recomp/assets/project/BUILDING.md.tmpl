@@ -11,25 +11,22 @@ Everything goes through `build.py`: run it without arguments for a menu, or as `
 
 ## Commands
 
+`windows` below stands for your system: use `linux` or `macos` there. A build for one system is made on that system.
+
 ### Build
 
 | Command | Purpose |
 | --- | --- |
-| `py build.py build desktop` | Release build for this computer, in `build/native/` |
-| `py build.py build desktop-debug` | The same for debugging, in `build/native-debug/` |
-| `py build.py build package` | Checked zip of the desktop build, in `dist/` |
-| `py build.py build for-testing` | The builds under `testing` in `config/build-for.json` |
-| `py build.py build for-release` | `verify all`, then the builds under `release` |
-
-`config/build-for.json` lists which builds go together. To test something else on your computer only, write your own `testing` list in `config/build-for.local.json`, which git ignores.
+| `py build.py build windows` | Release build, in `build/native/` |
+| `py build.py build windows-debug` | The same for debugging, in `build/native-debug/` |
+| `py build.py build windows-package` | Checked zip of the release build, in `dist/` |
 
 ### Run
 
 | Command | Purpose |
 | --- | --- |
-| `py build.py run desktop` | Start the desktop build that is there; it compiles nothing |
+| `py build.py run windows` | Start the build that is there; it compiles nothing |
 | `py build.py run web [--dir <folder>]` | Serve a web build (`--port`, `--lan` for other devices) |
-| `py build.py run build-desktop` | `build desktop`, then `run desktop` |
 
 ### Install
 
@@ -37,14 +34,13 @@ Everything goes through `build.py`: run it without arguments for a menu, or as `
 | --- | --- |
 | `py build.py install tools` | Missing tools and the command that installs each one |
 
-### Verify
+### Check
 
 | Command | Purpose |
 | --- | --- |
-| `py build.py verify legal [paths]` | Look for game data in the repository, or in the given folders and archives |
-| `py build.py verify python` | Python tests |
-| `py build.py verify cpp` | Compile and run the C++ tests |
-| `py build.py verify all` | The three above, in order |
+| `py build.py check legal [paths]` | Look for game data in the repository, or in the given folders and archives |
+| `py build.py check python` | Python tests |
+| `py build.py check cpp` | Compile and run the C++ tests |
 
 ### Project
 
@@ -55,5 +51,18 @@ Everything goes through `build.py`: run it without arguments for a menu, or as `
 | `py build.py project bump-minor` | Next `VERSION` for a feature |
 | `py build.py project check-version <tag>` | Check that a release tag matches `VERSION` |
 | `py build.py project release-notes <tag>` | Changes that reached `master` without a pull request |
+
+### Chain
+
+These run the commands above in order and stop at the first failure.
+
+| Command | Steps |
+| --- | --- |
+| `py build.py chain build-run-windows` | `build windows`, `run windows` |
+| `py build.py chain check-all` | Every `check` command |
+| `py build.py chain for-testing` | The builds under `testing` in `config/build-for.json` |
+| `py build.py chain for-release` | `chain check-all`, then the builds under `release` |
+
+`config/build-for.json` lists which builds go together. To test something else on your computer only, write your own `testing` list in `config/build-for.local.json`, which git ignores.
 
 No game data is needed to build or test.

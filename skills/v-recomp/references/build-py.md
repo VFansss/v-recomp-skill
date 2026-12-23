@@ -19,11 +19,12 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 
 | Category | In template | Add when needed |
 | --- | --- | --- |
-| `build` | `desktop`, `desktop-debug`, `package`; chains `for-testing`, `for-release` from `config/build-for.json` | `web`, `android`, `code` (generated code into `work/generated/`), the project's variants |
-| `run` | `desktop`, `web` (out of the menu until there is a web target); chain `build-desktop` | `dev` (live reload), `relay`; chain `build-web` |
+| `build` | `windows`, `linux`, `macos`, each with `-debug` and `-package` | `web`, `android`, `code` (generated code into `work/generated/`), the project's variants |
+| `run` | `windows`, `linux`, `macos`, `web` (out of the menu until there is a web target) | `dev` (live reload), `relay` |
 | `install` | `tools` | `frameworks` (fetch pinned ones, apply `patches/`, build host tools), `game` (unpack the player's copy into `work/`) |
-| `verify` | `legal`, `python`, `cpp`; chain `all` | `server`, `browser` |
+| `check` | `legal`, `python`, `cpp` | `server`, `browser` |
 | `project` | `info`, `bump-patch`, `bump-minor`; `check-version` and `release-notes` for workflows | `icons`, `sync` |
+| `chain` | `build-run-windows` and siblings, `check-all`; `for-testing` and `for-release` from `config/build-for.json` | `build-run-web`, `for-private` |
 
 `install frameworks` must be safe to run twice: detect patches already applied, and fail clearly when a patch does not apply. Create patches with `git format-patch`: `git am` refuses the output of a plain `git diff`, and PowerShell's `>` makes it UTF-16. Test that every patch starts with `From:` and `Subject:` lines and has no UTF-16 mark, and try the series on a fresh clone before pushing.
 

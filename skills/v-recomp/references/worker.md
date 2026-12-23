@@ -69,7 +69,7 @@ From an online board game with a relay of the same design as hell2k's, played by
 ## Operations
 
 - Secrets via `wrangler secret put` in production and `.dev.vars` or `.env` locally, both gitignored.
-- Add `build.py verify server` for the server tests, include it in `verify all`, and have it say so when Bun is missing.
+- Add `build.py check server` for the server tests, include it in `chain check-all`, and have it say so when Bun is missing.
 - Protect monitoring pages in the Worker, before any Durable Object: `404` when no token is configured, `401` when it is wrong. Unwanted visits then cost no object time.
 - Before deploying: type checking for every `tsconfig`, the Bun tests, then the tests against real Durable Objects (`@cloudflare/vitest-pool-workers`).
 - Deploying affects live users and the owner's account: do it only when asked, after those checks.

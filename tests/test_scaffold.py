@@ -1,5 +1,6 @@
 """End-to-end test: scaffold a project, then build, test and package it like a user would."""
 
+import platform
 import shutil
 import subprocess
 import sys
@@ -8,6 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SYSTEM = {"Windows": "windows", "Darwin": "macos"}.get(platform.system(), "linux")
 SCAFFOLD = ROOT / "skills" / "v-recomp" / "scripts" / "scaffold.py"
 
 
@@ -31,25 +33,25 @@ class ScaffoldTests(unittest.TestCase):
                 self.assertNotIn("@@", path.read_text(encoding="utf-8"), path)
         subprocess.run(["git", "init", "-q"], cwd=self.dest, check=True)
 
-        result = py("build.py", "verify", "all", cwd=self.dest)
+        result = py("build.py", "chain", "check-all", cwd=self.dest)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-        self.assertEqual(py("build.py", "build", "package", cwd=self.dest).returncode, 1, "must refuse without LICENSE")
+        self.assertEqual(py("build.py", "build", f"{SYSTEM}-package", cwd=self.dest).returncode, 1, "must refuse without LICENSE")
         (self.dest / "LICENSE").write_text("test\n", encoding="utf-8")
-        result = py("build.py", "build", "package", cwd=self.dest)
+        result = py("build.py", "build", f"{SYSTEM}-package", cwd=self.dest)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(len(list((self.dest / "dist").glob("test-game-0.1.0-*.zip"))), 1)
 
-        self.assertEqual(py("build.py", "run", "desktop", cwd=self.dest).returncode, 0)
+        self.assertEqual(py("build.py", "run", SYSTEM, cwd=self.dest).returncode, 0)
 
         workflows = self.dest / ".github" / "workflows"  # the optional one must match the same commands
         shutil.copy(ROOT / "skills" / "v-recomp" / "assets" / "optional" / "workflows" / "release.yml", workflows)
-        result = py("build.py", "verify", "python", cwd=self.dest)
+        result = py("build.py", "check", "python", cwd=self.dest)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
         (self.dest / "game.dat.iso").write_bytes(b"x")  # *.iso is gitignored, so force it in
         subprocess.run(["git", "add", "-f", "game.dat.iso"], cwd=self.dest, check=True)
-        self.assertEqual(py("build.py", "verify", "legal", cwd=self.dest).returncode, 1)
+        self.assertEqual(py("build.py", "check", "legal", cwd=self.dest).returncode, 1)
 
     def test_existing_files_are_never_overwritten(self) -> None:
         self.dest.mkdir()

@@ -25,27 +25,30 @@ class BuildCliTests(unittest.TestCase):
                 for step in command.chain:
                     parser.parse_args(step.split())
 
-    def test_menu_puts_chains_last_and_longest_at_the_bottom(self) -> None:
-        sections = build.menu_sections()
-        self.assertEqual(list(sections), [*build.COMMANDS, "chains"])
-        lengths = [len(build.categories_of(*entry)) for entry in sections["chains"]]
-        self.assertEqual(lengths, sorted(lengths))
-        for title, entries in sections.items():
-            self.assertLess(len(entries), 10, f"{title}: two-digit numbers end at 9")
-            self.assertTrue(all(build.is_combined(c) == (title == "chains") for _, c in entries), title)
+    def test_menu_shows_only_this_system(self) -> None:
+        for category, commands in build.menu_sections().items():
+            self.assertLess(len(commands), 10, f"{category}: two-digit numbers end at 9")
+            self.assertTrue(all(build.works_here(c) for c in commands), category)
+        self.assertEqual(list(build.COMMANDS)[-1], "chain", "chains are the last section")
+        self.assertEqual(build.menu_entries()["11"][1].name, build.SYSTEM)
 
-    def test_labels_name_every_category(self) -> None:
-        labels = {f"{category} {c.name}": build.full_label(category, c)
-                  for category, commands in build.all_commands().items() for c in commands}
-        self.assertEqual(labels["build desktop"], f"Build - {build.DESKTOP}")
-        self.assertEqual(labels["run build-desktop"], f"BUILD + RUN - {build.DESKTOP}")
-        self.assertEqual(labels["verify all"], "BUILD + VERIFY - Everything", "it goes through 'verify cpp'")
+    def test_steps_are_described_from_the_chain(self) -> None:
+        self.assertEqual(build.describe(["build web", "run web"]), "BUILD > RUN")
+        self.assertEqual(build.describe(["check legal", "check cpp"]), "CHECK legal + cpp")
+        self.assertEqual(build.describe(["chain check-all", "build web", "build android"]),
+                         "CHECK all > BUILD web + android")
+
+    def test_a_command_for_another_system_is_refused(self) -> None:
+        other = next(s for s in build.SYSTEMS if s != build.SYSTEM)
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(build.main(["build", other]), 1)
+        self.assertIn("works only on", err.getvalue())
 
     def test_build_groups_keep_private_and_public_apart(self) -> None:
         builds = [build.Command("web", "", print), build.Command("web-private", "", print, private=True)]
         made = build.group_commands({"release": ["web"], "private": ["web-private"], "testing": []}, builds)
         self.assertEqual({c.name: c.chain for c in made}, {
-            "for-release": ("verify all", "build web"), "for-private": ("build web-private",)})
+            "for-release": ("chain check-all", "build web"), "for-private": ("build web-private",)})
         for wrong in ({"release": ["web-private"]}, {"testing": ["web-private"]}, {"private": ["web"]},
                       {"testing": ["typo"]}):
             with self.subTest(wrong), self.assertRaises(build.ToolError):
@@ -69,7 +72,7 @@ class BuildCliTests(unittest.TestCase):
             self.assertEqual(build.run_chain(["build other", "build here"]), 0)
             self.assertIn("SKIPPED build other", out.getvalue())
             with self.assertRaises(build.ToolError):
-                build.run_chain(["build other"])
+                build.run_chain(["check here", "build other"])  # the check alone would look like a success
         self.assertEqual(steps.call_count, 1)
 
     def test_menu_dispatches_and_quits(self) -> None:
@@ -77,17 +80,17 @@ class BuildCliTests(unittest.TestCase):
         calls: list[list[str]] = []
         with contextlib.redirect_stdout(io.StringIO()):
             build.run_menu(lambda _: next(answers), lambda argv: calls.append(argv) or 0)
-        self.assertEqual(calls, [["build", "desktop"]])
+        self.assertEqual(calls, [["build", build.SYSTEM]])
 
     def test_chain_stops_at_the_first_failure(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), \
                 mock.patch.object(build, "main", side_effect=[0, 3]) as steps:
-            self.assertEqual(build.run_chain(["verify legal", "verify python", "verify cpp"]), 3)
+            self.assertEqual(build.run_chain(["check legal", "check python", "check cpp"]), 3)
         self.assertEqual(steps.call_count, 2)
 
     def test_a_category_alone_is_not_a_success(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(build.main(["verify"]), 2)
+            self.assertEqual(build.main(["check"]), 2)
 
     def test_workflows_use_existing_commands(self) -> None:
         parser = build.build_parser()
@@ -135,7 +138,10 @@ class BuildCliTests(unittest.TestCase):
         guide = (ROOT / "BUILDING.md").read_text(encoding="utf-8")
         for category, commands in build.all_commands().items():
             for command in commands:
-                self.assertRegex(guide, rf"build\.py {category} {command.name}[ `]", "document it in BUILDING.md")
+                if command.systems and build.SYSTEM not in command.systems:
+                    continue
+                name = command.name.replace(build.SYSTEM, "windows")  # the guide shows one system as the example
+                self.assertRegex(guide, rf"build\.py {category} {name}[ `]", "document it in BUILDING.md")
         self.assertIn("(BUILDING.md)", (ROOT / "README.md").read_text(encoding="utf-8"))
 
 

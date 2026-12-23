@@ -2,7 +2,7 @@
 """@@TITLE@@: one program to build, run, install, verify (Python 3 stdlib only, no WSL2, no Bash).
 
   build.py                       menu with every command
-  build.py <category> <command>  run one command, for example: build.py run desktop
+  build.py <category> <command>  run one command, for example: build.py check legal
 
 To add a command, write its function and add one line to COMMANDS. Menu, help and tests follow.
 """
@@ -35,8 +35,7 @@ SERVE_PORT = 8080
 SYSTEM = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}.get(platform.system(), "unknown")
 MACHINE = platform.machine().lower()
 MACHINE = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64"}.get(MACHINE, MACHINE)
-# "Windows x64", "macOS ARM64": the names used in the pipeline.
-DESKTOP = f"{SYSTEM.capitalize().replace('Macos', 'macOS')} {MACHINE.replace('arm', 'ARM')}"
+SYSTEMS = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
 
 sys.path.insert(0, str(ROOT / "tools"))
 import publish_check  # noqa: E402
@@ -178,13 +177,13 @@ def build_preset(preset: str, jobs: int = 0) -> Path:
     return BUILD_DIR / preset
 
 
-def desktop_program(preset: str = "native") -> Path:
+def native_program(preset: str = "native") -> Path:
     return BUILD_DIR / preset / (f"{NAME}.exe" if os.name == "nt" else NAME)
 
 
-def cmd_build_desktop(args: argparse.Namespace, preset: str = "native") -> int:
+def cmd_build_native(args: argparse.Namespace, preset: str = "native") -> int:
     build_preset(preset, args.jobs)
-    print(f"[build.py] Built {desktop_program(preset)}")
+    print(f"[build.py] Built {native_program(preset)}")
     return 0
 
 
@@ -193,7 +192,7 @@ def host_label() -> str:
 
 
 def cmd_package(args: argparse.Namespace) -> int:
-    """Install the desktop build into dist/, check it for game data, then zip it.
+    """Install the native build into dist/, check it for game data, then zip it.
 
     It builds first so that it can never pack an old program; when nothing changed that takes a moment.
     """
@@ -234,10 +233,10 @@ def cmd_cpp_tests(args: argparse.Namespace) -> int:
 
 # ---- run -----------------------------------------------------------------------------------
 
-def cmd_run_desktop(args: argparse.Namespace) -> int:
-    program = desktop_program()
+def cmd_run_native(args: argparse.Namespace) -> int:
+    program = native_program()
     if not program.is_file():
-        raise ToolError("no desktop build yet: use 'build.py run build-desktop'")
+        raise ToolError(f"no {SYSTEMS[SYSTEM]} build yet: use 'build.py chain build-run-{SYSTEM}'")
     made = datetime.datetime.fromtimestamp(program.stat().st_mtime)
     print(f"[build.py] Starting the build of {made:%Y-%m-%d %H:%M}")
     run([str(program), *args.args])
@@ -413,44 +412,55 @@ class Command:
     options: Callable[[argparse.ArgumentParser], None] | None = None
     chain: tuple[str, ...] = ()  # existing commands, run in order until one fails; used instead of func
     menu: bool = True
-    also: tuple[str, ...] = ()  # other categories the function does by itself; chains work it out
     private: bool = False  # contains game data or code made from it: never published
-    systems: tuple[str, ...] = ()  # systems that can build it, when not all: ("macos",)
+    systems: tuple[str, ...] = ()  # systems where it works, when not all: ("macos",)
 
 
-# A label is only the target: the menu writes the category in front, as in "Build - Windows x64", the
-# same name the job has in the pipeline. In each category put the longer variants further down.
-# Commands that join steps or categories go by themselves to the last section, CHAINS.
+def per_system(name: str, label: str, func: Callable | None = None, options: Callable | None = None,
+               chain: tuple[str, ...] = ()) -> list[Command]:
+    """The same command for each desktop system. Each works only there, and the menu shows only yours."""
+    result = []
+    for system, title in SYSTEMS.items():
+        target = f"{title} {MACHINE.replace('arm', 'ARM')}" if system == SYSTEM else title
+        result.append(Command(name.format(system), label.format(target), func, options,
+                              tuple(step.format(system) for step in chain), systems=(system,)))
+    return result
+
+
+# In "build", labels are the job names of the pipeline: "Windows x64" is the job "Build - Windows x64".
+# Put the longer variants further down. Chains join the commands above them, and only call those.
 COMMANDS: dict[str, list[Command]] = {
     "build": [
-        Command("desktop", DESKTOP, cmd_build_desktop, jobs_option),
-        Command("desktop-debug", f"{DESKTOP} + debug",
-                functools.partial(cmd_build_desktop, preset="native-debug"), jobs_option),
-        Command("package", f"{DESKTOP} + package", cmd_package, jobs_option),
-        # The chains "for-testing", "for-release" and "for-private" come from config/build-for.json.
+        *per_system("{}", "Build - {}", cmd_build_native, jobs_option),
+        *per_system("{}-debug", "Build - {} + debug",
+                    functools.partial(cmd_build_native, preset="native-debug"), jobs_option),
+        *per_system("{}-package", "Build - {} + package", cmd_package, jobs_option),
     ],
     "run": [
-        Command("desktop", DESKTOP, cmd_run_desktop, program_args),
-        # Show it in the menu, and add its build and "build-web", when the project has a web target.
-        Command("web", "Web", cmd_run_web, web_options, menu=False),
-        Command("build-desktop", DESKTOP, chain=("build desktop", "run desktop")),
+        *per_system("{}", "Run - {}", cmd_run_native, program_args),
+        # Show it in the menu, and add its build and the chain "build-run-web", when there is a web target.
+        Command("web", "Run - Web", cmd_run_web, web_options, menu=False),
     ],
     "install": [
-        Command("tools", "Find missing tools", cmd_install_tools),
+        Command("tools", "Install - Find missing tools", cmd_install_tools),
     ],
-    "verify": [
-        Command("legal", "Legal check", cmd_legal, paths_argument),
-        Command("python", "Python tests", cmd_python_tests),
-        Command("cpp", "C++ tests", cmd_cpp_tests, jobs_option, also=("build",)),
-        Command("all", "Everything", chain=("verify legal", "verify python", "verify cpp")),
+    "check": [
+        Command("legal", "Check - Legal", cmd_legal, paths_argument),
+        Command("python", "Check - Python tests", cmd_python_tests),
+        Command("cpp", "Check - C++ tests", cmd_cpp_tests, jobs_option),
     ],
     "project": [
-        Command("info", "Info", cmd_info),
-        Command("bump-patch", "Version + fix", lambda _args: cmd_bump("patch")),
-        Command("bump-minor", "Version + feature", lambda _args: cmd_bump("minor")),
+        Command("info", "Project - Info", cmd_info),
+        Command("bump-patch", "Project - Version + fix", lambda _args: cmd_bump("patch")),
+        Command("bump-minor", "Project - Version + feature", lambda _args: cmd_bump("minor")),
         # For the release workflow.
         Command("check-version", "Fail unless a tag matches VERSION", cmd_check_version, tag_argument, menu=False),
         Command("release-notes", "Changes pushed without a pull request", cmd_release_notes, tag_argument, menu=False),
+    ],
+    "chain": [
+        # "for-testing", "for-release" and "for-private" come from config/build-for.json.
+        *per_system("build-run-{}", "Run fresh {} build", chain=("build {}", "run {}")),
+        Command("check-all", "All checks", chain=("check legal", "check python", "check cpp")),
     ],
 }
 
@@ -460,9 +470,9 @@ COMMANDS: dict[str, list[Command]] = {
 BUILD_FOR = ROOT / "config" / "build-for.json"
 BUILD_FOR_LOCAL = ROOT / "config" / "build-for.local.json"  # gitignored; may change only "testing"
 GROUPS = {  # name -> (label, steps before the builds)
-    "testing": ("Testing", ()),
-    "release": ("Release", ("verify all",)),
-    "private": ("PRIVATE, never publish", ()),
+    "testing": ("Testing builds", ()),
+    "release": ("Release builds", ("chain check-all",)),
+    "private": ("PRIVATE builds, never publish", ()),
 }
 
 
@@ -475,7 +485,7 @@ def read_groups(path: Path, allowed: Sequence[str]) -> dict[str, list[str]]:
         raise ToolError(f"{path.name} is not valid JSON: {exc}") from exc
     if not isinstance(data, dict) or not all(
             isinstance(v, list) and all(isinstance(n, str) for n in v) for v in data.values()):
-        raise ToolError(f'{path.name} must look like {{"testing": ["desktop"]}}')
+        raise ToolError(f'{path.name} must look like {{"testing": ["windows"]}}')
     for name in data:
         if name not in allowed:
             raise ToolError(f"{path.name}: '{name}' is not allowed here (only: {', '.join(allowed)})")
@@ -494,15 +504,16 @@ def group_commands(groups: dict[str, list[str]], builds: Sequence[Command]) -> l
                 kind = "private" if known[name].private else "public"
                 raise ToolError(f"build-for: '{name}' is a {kind} build, it cannot be in '{group}'")
         if names:
-            result.append(Command(f"for-{group}", f"{label}: {', '.join(names)}",
-                                  chain=(*before, *(f"build {name}" for name in names))))
+            result.append(Command(f"for-{group}", label, chain=(*before, *(f"build {name}" for name in names))))
     return result
 
 
 def all_commands() -> dict[str, list[Command]]:
-    """COMMANDS plus the groups of build-for.json."""
+    """COMMANDS plus the groups of build-for.json. Chains go from the shortest to the longest."""
     groups = read_groups(BUILD_FOR, list(GROUPS)) | read_groups(BUILD_FOR_LOCAL, ["testing"])
-    return {**COMMANDS, "build": [*COMMANDS["build"], *group_commands(groups, COMMANDS["build"])]}
+    chains = [*COMMANDS["chain"], *group_commands(groups, COMMANDS["build"])]
+    sizes = {f"chain {c.name}": len(c.chain) for c in chains}
+    return {**COMMANDS, "chain": sorted(chains, key=lambda c: sum(sizes.get(step, 1) for step in c.chain))}
 
 
 def find_command(step: str) -> Command:
@@ -510,36 +521,40 @@ def find_command(step: str) -> Command:
     return next(c for c in all_commands()[category] if c.name == name)
 
 
-def categories_of(category: str, command: Command) -> list[str]:
-    """Every category a command goes through, in order."""
-    found = [*command.also, category] if not command.chain else [
-        c for step in command.chain for c in categories_of(step.split()[0], find_command(step))]
-    return list(dict.fromkeys(found))
+def works_here(command: Command) -> bool:
+    return not command.systems or SYSTEM in command.systems
 
 
-def step_count(command: Command) -> int:
-    return sum(step_count(find_command(step)) for step in command.chain) or 1
+def possible_steps(steps: Sequence[str]) -> list[str]:
+    """The steps this system can do. Empty when it can do none of the builds: checks alone make nothing."""
+    possible = [s for s in steps if works_here(find_command(s))]
+    builds = [s for s in steps if s.startswith("build ")]
+    return possible if not builds or any(s in possible for s in builds) else []
 
 
-def is_combined(command: Command) -> bool:
-    return bool(command.chain or command.also)
-
-
-def full_label(category: str, command: Command) -> str:
-    """'Build - Web', or 'BUILD + RUN - Web' when combined. The last category is what you end up with."""
-    if not is_combined(command):
-        return f"{category.capitalize()} - {command.label}"
-    path = [c for c in categories_of(category, command) if c != category] + [category]
-    return f"{' + '.join(path).upper()} - {command.label}"
+def describe(steps: Sequence[str]) -> str:
+    """'BUILD > RUN', or with names when they differ: 'CHECK all > BUILD windows-package + android'."""
+    parts: list[tuple[str, list[str]]] = []
+    for step in steps:
+        category, name = step.split()
+        if category == "chain":  # "chain check-all" reads as "CHECK all"
+            category, _, name = name.partition("-")
+        if parts and parts[-1][0] == category:
+            parts[-1][1].append(name)
+        else:
+            parts.append((category, [name]))
+    if len(parts) > 1 and len({name for _, names in parts for name in names}) == 1:
+        return " > ".join(category.upper() for category, _ in parts)
+    return " > ".join(f"{category.upper()} {' + '.join(names)}" for category, names in parts)
 
 
 def run_chain(steps: Sequence[str]) -> int:
-    skipped = [s for s in steps if (only := find_command(s).systems) and SYSTEM not in only]
-    steps = [s for s in steps if s not in skipped]
-    if not steps:
-        raise ToolError(f"nothing here can be built on {SYSTEM}: {', '.join(skipped)}")
-    for i, step in enumerate(steps, 1):
-        print(f"[build.py] === {i}/{len(steps)}: {step} ===", flush=True)
+    todo = possible_steps(steps)
+    skipped = [s for s in steps if s not in todo]
+    if not todo:
+        raise ToolError(f"nothing here can be built on {SYSTEM}: {', '.join(steps)}")
+    for i, step in enumerate(todo, 1):
+        print(f"[build.py] === {i}/{len(todo)}: {step} ===", flush=True)
         code = main(step.split())
         if code != 0:
             print(f"[build.py] Stopped at '{step}'.", file=sys.stderr)
@@ -551,34 +566,33 @@ def run_chain(steps: Sequence[str]) -> int:
 
 # ---- menu & command line -------------------------------------------------------------------
 
-def menu_sections() -> dict[str, list[tuple[str, Command]]]:
-    """Title -> (category, command). Combined commands are last, from the shortest to the longest."""
-    simple: dict[str, list[tuple[str, Command]]] = {}
-    combined: list[tuple[str, Command]] = []
-    for category, commands in all_commands().items():
-        shown = [(category, c) for c in commands if c.menu]
-        simple[category] = [e for e in shown if not is_combined(e[1])]
-        combined += [e for e in shown if is_combined(e[1])]
-    combined.sort(key=lambda e: (len(categories_of(*e)), step_count(e[1])))
-    return {**simple, "chains": combined}
+def menu_sections() -> dict[str, list[Command]]:
+    """What this system can do, by category."""
+    return {category: [c for c in commands if c.menu and works_here(c) and (not c.chain or possible_steps(c.chain))]
+            for category, commands in all_commands().items()}
 
 
 def menu_entries() -> dict[str, tuple[str, Command]]:
-    """Number -> (category, command). First digit: section. Second: position in it, at most nine."""
-    return {f"{digit}{position}": entry
-            for digit, entries in enumerate(menu_sections().values(), 1)
-            for position, entry in enumerate(entries, 1)}
+    """Number -> (category, command). First digit: category. Second: position in it, at most nine."""
+    return {f"{digit}{position}": (category, command)
+            for digit, (category, commands) in enumerate(menu_sections().items(), 1)
+            for position, command in enumerate(commands, 1)}
 
 
 def print_menu() -> None:
-    sections = menu_sections()
-    width = max(len(full_label(*entry)) for entries in sections.values() for entry in entries)
+    entries = menu_entries()
     print(f"\n=== {NAME} {project_version()} ===")
-    for digit, (title, entries) in enumerate(sections.items(), 1):
-        if entries:
-            print(f"\n  {title.upper()}")
-        for position, (category, command) in enumerate(entries, 1):
-            print(f"  {digit}{position}  {full_label(category, command):<{width}}  build.py {category} {command.name}")
+    for category, commands in menu_sections().items():
+        if not commands:
+            continue
+        print(f"\n  {category.upper()}")
+        rows = [(number, c.label, describe(possible_steps(c.chain)), c.name)
+                for number, (section, c) in entries.items() if section == category]
+        wide = max(len(label) for _, label, _, _ in rows)
+        texts = [f"{label:<{wide}}   {steps}" if steps else label for _, label, steps, _ in rows]
+        column = max(40, *map(len, texts))  # the same column everywhere, unless a chain is longer
+        for (number, _, _, name), text in zip(rows, texts):
+            print(f"  {number}  {text:<{column}}   build.py {category} {name}")
     print("\n   q  Quit")
 
 
@@ -606,11 +620,12 @@ def build_parser() -> argparse.ArgumentParser:
         group = categories.add_parser(category, help=", ".join(c.name for c in commands))
         names = group.add_subparsers(dest="command", metavar="command", required=True)
         for command in commands:
-            text = full_label(category, command)
+            text = f"{command.label}: {describe(command.chain)}" if command.chain else command.label
             p = names.add_parser(command.name, help=text, description=text)
             if command.options:
                 command.options(p)
-            p.set_defaults(func=command.func or (lambda _args, steps=command.chain: run_chain(steps)))
+            func = command.func or (lambda _args, steps=command.chain: run_chain(steps))
+            p.set_defaults(func=func, entry=command)
     return parser
 
 
@@ -624,9 +639,11 @@ def main(argv: list[str] | None = None) -> int:
             return run_menu()
         if len(argv) == 1 and argv[0] in COMMANDS:
             for command in all_commands()[argv[0]]:
-                print(f"  build.py {argv[0]} {command.name:<16} {full_label(argv[0], command)}")
+                print(f"  build.py {argv[0]} {command.name:<20} {command.label}")
             return 2  # nothing was done: a workflow that forgot the name must not pass
         args = build_parser().parse_args(argv)
+        if not works_here(args.entry):
+            raise ToolError(f"'{' '.join(argv[:2])}' works only on {', '.join(args.entry.systems)}, this is {SYSTEM}")
         return args.func(args)
     except ToolError as exc:
         print(f"[build.py] {exc}", file=sys.stderr)

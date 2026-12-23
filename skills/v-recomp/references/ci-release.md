@@ -63,7 +63,7 @@ Workflows are named `CI`, `Deploy Web` and `Release`. Job IDs are verb-object an
 The search for game data is a step with "legal check" in its name, so its result is visible at a glance. It runs in three places, because each sees different files:
 
 1. First step of `check-ci` and `check-release`, on the repository. If it fails, no build starts.
-2. In each build job, on what that job produced, before the upload. For desktop, `build.py build package` does it.
+2. In each build job, on what that job produced, before the upload. For desktop, `build.py build windows-package` and its siblings do it.
 3. In `publish-release`, on the final downloaded packages.
 
 It is a step rather than a job because it takes seconds and already blocks everything after it. See [legal.md](legal.md) for the rules it applies.
@@ -118,7 +118,7 @@ When builds get slow, add ccache and a dependency-source cache as in smashset-fo
       - name: Build
         run: python build.py build web
       - name: Legal check (no game data in the site)
-        run: python build.py verify legal build/web/site
+        run: python build.py check legal build/web/site
       - uses: actions/upload-artifact@v7
         if: github.ref == 'refs/heads/master'
         with:
@@ -140,7 +140,7 @@ Stage only the files to publish in `site/`; do not upload a whole build folder. 
 
 Only when the owner asks:
 1. Bump `VERSION` through a pull request.
-2. On the merged `master` commit: `py build.py verify all`, then `py build.py project check-version vX.Y.Z`.
+2. On the merged `master` commit: `py build.py chain check-all`, then `py build.py project check-version vX.Y.Z`.
 3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 The workflow refuses a tag that does not match `VERSION` or is not on `master`. A `-rc.1` style suffix publishes a pre-release.
