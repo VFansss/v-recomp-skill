@@ -8,7 +8,7 @@
 | --- | --- |
 | `src/` | The shared source: core logic (`src/core/`) and native host code (`src/app/` or `src/platform/`) |
 | `android/`, `web/` | One folder per platform that needs its own project or front end around the shared source |
-| `server/` | Associated online services, whatever they run on: Cloudflare Worker, Bun, anything else |
+| `server/` | Associated online services, whatever they run on: Cloudflare Worker, Bun, anything else. Not needed with the [shared relay](worker.md#which-server) |
 | `config/` | Switches and settings shared by several apps: timings, control mappings, feature flags, project identity, `publish_check.json` |
 | `media/` | Original material about the project that anything can reuse: logo, banner, social preview, `media/screenshots/` for the README |
 | `packaging/` | What one platform's package needs: icons, manifests, installer files, in `packaging/<platform>/` |
@@ -25,7 +25,7 @@ Create a folder when there is something to put in it.
 
 Boundaries that are easy to blur:
 - **`config/` holds choices, not secrets.** Keys and tokens go in ignored `.env` files or GitHub Secrets. A setting used by one app only stays with that app, for example `server/config.json`.
-- **`media/` holds masters, `packaging/` holds what is derived from them.** The logo SVG is in `media/`; the `.ico` made from it is in `packaging/windows/`. Say in `media/README.md` how to regenerate them. smashset-forever's `tools/icons.py` makes PNG, ICO and ICNS from a simple SVG with the standard library alone; commit the results, so builds need no graphics tool.
+- **`media/` holds masters, `packaging/` holds what is derived from them.** The logo SVG is in `media/`; the `.ico` made from it is in `packaging/windows/`. Say in `media/README.md` how to regenerate them. smashset-forever's `tools/icons.py` makes PNG, ICO and ICNS from a simple SVG with the standard library alone, and bomb2k5's also the Android drawables; the page gets a copy of the same SVG when it is built. Commit the results, so builds need no graphics tool, and add a test that makes them again in a temporary folder and compares.
 - **Some tools dictate a location.** Android icons and its manifest must be under `android/app/src/main/`. Do not fight the tool.
 - **`build/` is disposable.** Deleting it must never lose anything. Finished results are in `dist/` and `private/`, one folder per command: rules B7 to B10 of [build-py-spec.md](build-py-spec.md).
 
@@ -46,6 +46,8 @@ It is strictly read-only: a reference must still show what its author wrote. Nev
 
 `NOTES.md` inside it is the index. Record upstream URL, commit, license, and **what to take from each entry**, down to file names: "GE renderer: `ge.cpp`, `ge_gl.cpp`" saves the next session an hour; "useful PSP project" does not. Consult it before designing something from scratch.
 
+When a sibling project already has the clones, copy them (`cp -r`, then `diff -rq` to check) and write an index for this project.
+
 It is not in git, so it is not backed up and a fresh clone or worktree does not have it. That is accepted; just be aware of it, and put facts others need in `docs/`.
 
 ## Documents
@@ -62,6 +64,16 @@ Root, `docs/` or a bit of both is an arbitrary choice, and any of them is fine. 
 | `docs/BACKLOG.md` | Always | Next steps and known problems |
 | `docs/SAVEDATA.md` | Once the save format is understood | Layout, fields, checksums, how it was verified, tested game version |
 | `docs/COMPATIBILITY.md` | When the game splits into parts worth tracking: modules, minigames, levels | One row per part: status, platform and device tested, notes |
+| `docs/FEATURES.md` | When the owner asks for features over several sessions | One title per feature: what it must do, how it is made, status |
+| `DIARY.md` | If the owner wants to follow long work | Progress and stumbles in plain words, about every 15 minutes |
+
+**Reread whole documents at milestones** instead of only adding to them. In one project the main request was missing from the list of features, reusable lessons were buried among memory addresses, and some lines were out of date.
+
+### `README.md`
+
+- **Markdown only, no HTML tags.** `<p align>`, `<img width>` and links around images do not show in many local previewers. `![text](media/banner.svg)` works everywhere, and GitHub makes it clickable. Check that nothing is found: `Select-String -Path README.md -Pattern '<[a-zA-Z/]'`.
+- **Nothing that expires**, above all in banners, badges and the social preview, which nobody updates: "multiple themes", not "9 themes".
+- **For a release** remove "work in progress" and "no release yet", link the site and the downloads, and mark the platforms still to come as such.
 
 ### `LEARNINGS.md`
 
@@ -81,7 +93,11 @@ One line per item, with enough context to understand it in three months. Delete 
 
 ### `COMPATIBILITY.md`
 
-Only real tests count: write "Untested" rather than assuming, and record the version tested.
+Only real tests count: write "Untested" rather than assuming, and record the version tested. Use words that do not promise too much: *Played*, *Opens* (finished only with a cheat), *Partly*, *Untested*, *Missing*. Say also what nobody checked, such as the sound.
+
+### Renaming the project
+
+Do it before the first release. It also changes the save folder, the browser's storage names, the export format and the Android application ID, which can never change afterwards. Tell the owner which saves will no longer be found. `gh repo rename` keeps redirects; update `origin`. The local folder can keep its name: an agent's memory is tied to its path.
 
 ### `AGENTS.md`
 

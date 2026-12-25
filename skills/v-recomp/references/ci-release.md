@@ -93,7 +93,7 @@ One job per platform, plus one fast check in front. Every job starts a clean mac
 | --- | --- |
 | Job "cancelled" after a second, "configuration not supported" | GitHub retired that runner image (it happened with `macos-14`). Use a current one |
 | `gh run view --log-failed` refuses while other jobs run | `gh api repos/<owner>/<repo>/actions/jobs/<id>/logs --allow-escape-sequences` |
-| Green check, but on older code | Compare `gh run view <id> --json headSha,conclusion` with the last commit |
+| Green check, but on older code | Compare `gh run view <id> --json headSha,conclusion` with the last commit. To wait for the right run: `gh run list --workflow <file> --commit $(git rev-parse HEAD) --limit 1 --json databaseId,url`, then `gh run watch <id> --exit-status`. A push that changes only ignored paths, such as Markdown, may start none |
 | Pages refuses a deploy from `refs/pull/N/merge` | A `pull_request` run that starts just after the merge sees `github.ref` as `master`. Deploy only when `github.event_name` is not `pull_request` |
 | Pages refuses a deploy from another branch | The `github-pages` environment lists the branches it accepts. Changing it is the owner's decision |
 | `deploy-pages`: "No artifacts named github-pages", right after a successful upload | GitHub lists a new artifact a few seconds late. Wait until the API lists it, as `deploy-web.yml` does; re-running the failed job also works |
@@ -135,9 +135,13 @@ When builds get slow, add ccache and a dependency-source cache as in smashset-fo
 `VERSION` holds `MAJOR.MINOR.PATCH[-prerelease]`. CMake, Android, the UI and the tag check all read it.
 - Feature branch merged: minor + 1, patch 0. Fix: patch + 1. Major: only the owner, by hand.
 - Android `versionCode` is computed from it and must always increase.
+- **Two branches can choose the same number**, and Git sees no conflict because the line is equal. It happened in hell2k with two parallel sessions. Before opening a pull request: `git fetch`, `git show origin/master:VERSION`. The first one merged keeps the number, and the owner decides the next.
+- After merging, correct the notes that name a version: "until 1.4.0" was wrong once another branch had shipped as 1.4.0.
 - Development builds should show the commit too (`1.2.0+abc1234`, plus `.dirty` with uncommitted changes), so bug reports identify the build. Compute it at **build** time with a custom target that rewrites its header only when the text changes: computed at configure time, it stays at an old commit. Without Git, use the plain version.
 
 ## Releasing
+
+**Say which steps publish.** Merging to `master` deploys the site; the apps need a tag. So a change that all versions must share, such as a server address, reaches the site first.
 
 Only when the owner asks:
 1. Bump `VERSION` through a pull request.

@@ -30,6 +30,18 @@ In docs, write `py build.py` for Windows and mention `python3` for macOS and Lin
 
 Fail clearly when a patch does not apply. Create patches with `git format-patch`: the file then says who made the change and why, and PowerShell's `>` makes a plain `git diff` UTF-16. Test that every patch starts with `From:` and `Subject:` lines and has no UTF-16 mark, and try the series on a fresh clone before pushing.
 
+### A framework as a submodule with patches
+
+For a framework or for the shared host of another game (bomb2k5 on hell2k):
+
+- Edit inside the submodule, then `build.py project save-patch <name>` writes only the difference from the patches already there. It uses an index of its own, so the submodule's stays as it was: `GIT_INDEX_FILE=<temporary file>`, `git read-tree HEAD`, `git apply --cached` of the earlier patches, `git add --intent-to-add`, `git diff`.
+- The mark left by the build holds the pinned commit and a hash of the patches, ignoring line endings.
+- **Two builds at once collide**: `Unable to create '.../index.lock': File exists`, because both prepare the submodule. Run them one after the other. Checks that do not touch it can run beside a build.
+- **A new worktree has the submodule without the patches.** What you read there is the original. Apply them first by calling the function that builds use: `py -c "import build; build.need_framework()"`.
+- `git submodule update --init --reference <main clone>/<path> <path>` takes the objects from the clone you already have.
+- On Windows generate patches with the user's own `core.autocrlf`: with `false`, a CRLF checkout shows every line as changed. A script that edits those files must put the line endings back.
+- **Numbers across branches.** Two branches can both create patch 0014. Leave a gap for the one not yet published, and do not trust a number made by counting files.
+
 `run web` and `run dev`, when they start more than one process:
 - check first that every port is free, and say which one is busy and what uses it. On Windows Python's `http.server` **shares a busy port without an error**, and either server may answer: set `allow_reuse_address = False`, as the template does;
 - print the address only when the page is ready, and again after each rebuild;
@@ -49,10 +61,16 @@ Every new command goes into `BUILDING.md` in the same commit.
 - Build with `cmake --build --preset <name>`. A folder written by hand in a workflow breaks when the preset's `binaryDir` changes.
 - When two targets in one folder need incompatible settings, build them by name with `--target`.
 - Include third-party headers as `SYSTEM PRIVATE`, and keep header-only libraries in a single source file: your own code can then stay free of warnings.
+- **Icon of the Windows program:** a file `packaging/windows/<name>.rc` with `1 ICON "<name>.ico"` (sizes 16, 24, 32, 48, 64, 128, 256), added with `target_sources`. It is enough: Explorer and the taskbar use it, and SDL3 gives the first icon of the program to its windows by itself (tried with 3.2.8). No `WM_SETICON` is needed.
 - **No console window for players:** build the Windows program as `WIN32_EXECUTABLE`, and keep a separate headless target for tests and dumps. Shells do not wait for a windowed program, but output through a pipe still works. Call `AttachConsole` only if there is no valid output handle already.
 
 ## Traps
 
+- **Everything fails after the project folder was renamed or moved:** CMake's cache holds the absolute path. Move the old `build/<preset>` aside and configure again.
+- `Permission denied` while linking on Windows: the program still runs, often a forgotten test. Keep the PID of each instance and stop that one, never by program name: it could be the owner's.
+- `subprocess.Popen` on Windows does not find a program given as a relative path with forward slashes. Pass `os.path.abspath(...)`.
+- The "N" editions of Windows have no Media Foundation, and a program linked to it does not start there. Load `mfplat.dll` by hand. Not tried on an N edition.
+- An optional library used only by tests, with a license that does not fit the project, needs its CMake variable unset for every build that is distributed.
 - Windows needs `taskkill /T` to stop a process tree such as npm and its Vite child.
 - Windows npm tools are `.cmd` files: resolve them with `shutil.which`, not by bare name.
 - Emscripten on Windows may ship `emcc.exe` or `emcc.bat`. Look for both.

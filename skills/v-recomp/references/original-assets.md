@@ -1,6 +1,6 @@
 # Making original assets: 3D models, audio, text
 
-*Last reviewed: 2026-12-23.*
+*Last reviewed: 2026-12-26.*
 
 For replacing or adding artwork with original material. It was learned while making 3D characters, music and texts for games that are not recomps, but the tools are the same. Before using anything downloaded, see [legal.md](legal.md#licenses).
 
@@ -55,12 +55,31 @@ One folder per model:
 
 Download everything before a subscription ends. A GLB that was deleted cannot be rebuilt: it exists only on Meshy, as long as the account keeps it.
 
+### Checking an archive without Blender
+
+A GLB is a header, a JSON and the binary data, so plain Python can read it:
+
+```python
+b = open(path, "rb").read()
+n = struct.unpack("<I", b[12:16])[0]
+j, data = json.loads(b[20:20 + n]), 28 + n  # data: where the binary part begins
+```
+
+- The length in bytes 8 to 11 must equal the size of the file: this finds interrupted downloads.
+- Triangles are the `count` of the indices accessor divided by 3, bones are `skins[].joints`, and the length of an animation is the highest `max[0]` of its input accessors.
+- Each image has a `mimeType`, and its bufferView can be hashed and compared with the archived PNG.
+
+It proves that the file is complete, not that the rebuild works.
+
+**A missing `original-textures/` is not always a loss.** Read the `mimeType` first. In one archive the generated models had a JPEG colour texture (14 of 14), while the remeshed and rigged ones held a PNG identical to the archived one. Their normal and metallic maps had other hashes, so keep both. Seen on one account, not documented by Meshy.
+
 ### Before deleting the other formats
 
-1. Check that the GLB opens and that the PNG files are really in `original-textures/`.
-2. **Rebuild one model of each kind first** (still, with bones, animated) and read the result. Delete only after `ALL OK`.
-3. Show the user the list and the space gained, and ask.
-4. Write next to the data what was deleted, when, and the command to rebuild it.
+1. Check that the GLB opens and that the PNG files are really in `original-textures/`, or inside the GLB.
+2. **Look at the topology that was asked for.** A GLB holds only triangles. If the model was made with quads, they exist only in FBX, OBJ or `.blend`, and cannot be rebuilt: keep one of those. Reasoned, not tried.
+3. **Rebuild one model of each kind first** (still, with bones, animated) and read the result. Delete only after `ALL OK`.
+4. Show the user the list and the space gained, and ask.
+5. Write next to the data what was deleted, when, and the command to rebuild it.
 
 ### Rebuild
 
@@ -82,7 +101,7 @@ Download everything before a subscription ends. A GLB that was deleted cannot be
 | `.blend` | Blender |
 | 3MF | Colour 3D printing. Not produced: open the OBJ in a slicer and save it from there |
 
-**What differs from Meshy's files:** they are not identical byte for byte. FBX and OBJ link only colour and normal map, so take roughness and metallic from `original-textures/`.
+**What differs from Meshy's files:** they are not identical byte for byte. Downloading an old task again is not the same as generating it again, which costs credits and gives a different model. Some plans count the downloads too. FBX and OBJ link only colour and normal map, so take roughness and metallic from `original-textures/`.
 
 Checked on 2026-12-23 with Blender 5.3.1, on a still model of 30,000 triangles and one with 28 bones and two animations: same triangles, bones and duration. For one animation the pose was also compared frame by frame, and it matched.
 

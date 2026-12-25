@@ -1,6 +1,6 @@
 # Android
 
-*Last reviewed: 2026-12-23.*
+*Last reviewed: 2026-12-26.*
 
 Same C++ core and SDL3 as desktop, built by Gradle through the root `CMakeLists.txt`. Everything works from the command line, without Android Studio.
 
@@ -23,6 +23,7 @@ Each project is ahead in a different area. Check their current code before copyi
 | Backup rules, translations, code shrinking | smashset-forever | `android/app/src/main/res/`, `proguard-rules.pro` |
 | Launcher, settings, save summary, matching the web theme | [hell2k](https://github.com/VFansss/hell2k) | `LauncherActivity.java`, `PortalPalette.java` |
 | Console touch controls, screens drawn over the game, device sync | hell2k | `TouchOverlayView.java`, `GameActivity.java`, `MemoryCardView.java` |
+| Touching the picture of a game made for buttons, H.264 movies, a JIT with one translator for web and ARM64 | [bomb2k5](https://github.com/VFansss/bomb2k5) (branch `feature/bring-up` until its first release) | `src/game/*_touch.cpp`, `src/app/android_movie_decoder.cpp`, `src/jit/` |
 
 Kotlin or Java is a project choice: smashset-forever uses the first, hell2k the second. Android Gradle Plugin 9 compiles Kotlin with no extra plugin.
 
@@ -45,7 +46,16 @@ SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
 
 **Cost, measured on smashset-forever:** SDK, NDK, emulator and one image take about 7 GB. A first build takes 4–10 minutes per ABI, a changed C++ file 25–45 seconds. Each ABI and each of debug and release has its own cache, so switching means a full rebuild. These caches are never cleaned: in hell2k `android/app/.cxx` and `android/app/build` had grown to 5.5 GB, and were 0.2 GB after one clean build. Both can be deleted at any time.
 
-**Emulator on Windows** needs the *Windows Hypervisor Platform* feature, which takes administrator rights and a restart. Check without them: `Get-CimInstance Win32_OptionalFeature | ? Name -eq HypervisorPlatform` (`InstallState` 2 means off). Ask the owner on the first day, or plan on a real phone. On a small disk set `disk.dataPartition.size=2G` in the emulator's `config.ini`.
+**Emulator on Windows** needs the *Windows Hypervisor Platform* feature, which takes administrator rights and a restart. Check without them: `Get-CimInstance Win32_OptionalFeature | ? Name -eq HypervisorPlatform` (`InstallState` 2 means off). Ask the owner on the first day, or plan on a real phone. On a small disk set `disk.dataPartition.size=2G` in the emulator's `config.ini`, or it stops with "Not enough space to create userdata partition".
+
+**Emulator inside a virtual machine.** `emulator -accel-check` answers "Virtualization extension is not supported": the machine has no nested virtualisation, and turning on Windows Hypervisor Platform cannot help. Software emulation works, slowly, and proves function but never speed: emulator **32.1.15** (37.3.10 crashes when the processor starts), `ANDROID_I_WANT_MY_TCG=yes`, `-accel off`, `-feature -HostComposition,-Vulkan`, `-qemu -cpu android64,-pclmulqdq,-aes`, and the start animation left on. Android 10 x86_64 started in two minutes, and one game took four more to reach its title. The owner stopped it: not worth it when a real phone is near. Cheaper ways, without an emulator:
+
+| To check | How |
+| --- | --- |
+| How a screen looks | Robolectric 4.16 with `GraphicsMode.NATIVE` draws an activity to a PNG on a plain JVM, in about 90 s. Keep it in a project of its own, outside the repository |
+| Java code without a screen, such as sync | Run the real classes on a desktop JVM with small stand-ins for `android.util.Base64`, `Build`, `Context`, `ContextWrapper`, `SharedPreferences`, and JSON from `com.vaadin.external.google:android-json`. It does not prove Android's own TLS |
+| Touch | Send the same SDL touch events in the desktop program |
+| Speed, sound, real gestures | Only a real phone. Copy each APK where the owner picks it up, always with the same name, and add a debug mode that opens every level |
 
 **SDL3 settings that matter:**
 
@@ -81,7 +91,8 @@ SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
 - Hide them while a gamepad or keyboard is used, bring them back on the next touch, as smashset-forever does. hell2k has a simpler rule that also works: hidden as long as a gamepad is connected. On a handheld with built-in controls they then never appear, so the menu button must stay visible.
 - On wide screens put them in the empty bands beside the picture: do the letterbox yourself instead of using `SDL_SetRenderLogicalPresentation`, and multiply touch coordinates by `SDL_GetRenderOutputSize`. Avoid the screen edges used by system gestures; in portrait keep clear of the navigation bar.
 - Opening the menu or going back needs a short hold with visible progress (500 ms in smashset-forever, 650 in hell2k; a full second felt broken), so a swipe never triggers it. Write "HOLD" on it: without the word, it was taken for a bug. If the game has its own Exit, prefer that to a hidden gesture.
-- Share one control map with the web build (`config/controls.json`). hell2k changes the visible buttons with the part of the game being played: always keep a way out, such as the cancel button.
+- Share one control map with the web build (`config/controls.json`). hell2k changes the visible buttons with the part of the game being played: always keep a way out, such as the cancel button. In bomb2k5 the owner edits that file part by part.
+- Where the picture itself can be touched, read the finger from the game's memory instead of adding buttons: see [running-game.md](running-game.md#touch-for-a-game-made-for-buttons).
 - A gamepad behaves as it does on desktop and web. A layout "native to Android" was tried and rejected.
 - When touch and gamepad are merged into one input, touch must not force mode flags. It silently disabled part of the real gamepad once.
 - Keep touch logic in a class with no Android code that receives the time as a value: holds and drags can then be tested on the desktop.
@@ -128,6 +139,8 @@ Do not publish until every line is checked. hell2k reached its 1.0.0 preparation
 - [ ] Licenses are inside the APK, and `check legal` passes on it.
 - [ ] `aapt dump badging <apk>` shows the right `versionName`, `versionCode` and ABIs. The build log can be right while the APK is not.
 - [ ] It works with 16 KB memory pages: NDK 28 or later, then `zipalign -c -P 16 -v 4 <apk>`.
+- [ ] For an update of a published app: the SHA-256 of `apksigner verify --print-certs`, the package name and a higher `versionCode` compared with the APK downloaded from the last release. After changing a server address, search the `.dex` files for the new and the old one.
+- [ ] The application ID is the final one: it cannot change after the first public APK. If the project is to be renamed, do it before.
 - [ ] Installed on a real phone, then **updated** with a newer build signed with the same key: saves are still there.
 
 In an existing project, check these first when asked to review Android.
@@ -148,3 +161,4 @@ In an existing project, check these first when asked to review Android.
 | Opening a Japanese ZIP throws | Java expects UTF-8 names. Open it with the right character set, or `ISO_8859_1` if only ASCII names matter |
 | CI clones SDL once per ABI | Share the `FetchContent` sources through a common folder. ccache works too: set `CMAKE_C_COMPILER_LAUNCHER` and `CMAKE_CXX_COMPILER_LAUNCHER` before Gradle starts |
 | Slow after a fresh checkout | Local generated code missing, so it fell back to the interpreter |
+| Movies play in the emulator and are skipped on a real phone | The code accepted only the MediaCodec colour formats 19 and 21. A phone may answer "flexible" (`0x7F420888`) or a number of its maker, and the emulator says 19. Read `image-data` (struct `MediaImage2`: planes, offsets, column and row steps) from `AMediaCodec_getBufferFormat(codec, index)`, available from API 28, and guess from the number only without it. Waiting for a free input buffer also went from 20 to 60 tries of 5 ms. Confirmed on a phone: bomb2k5's `src/app/movie_layout.hpp` |

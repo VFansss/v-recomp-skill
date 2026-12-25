@@ -82,6 +82,7 @@ To bring a project in line, compare it with this skill and report the difference
 | Recomp or reimplementation, first experiments, runtime traps | [approach.md](references/approach.md) |
 | **PSP game**: reference repositories, first steps, overlays, PSP-V-JIT | [knowledge/psp.md](references/knowledge/psp.md) |
 | PSP game that does not boot, hangs, or draws, saves or sounds wrong | [knowledge/psp-bring-up.md](references/knowledge/psp-bring-up.md) |
+| Finding things in the memory of the running game, driving it by script, runs that repeat exactly, 60 FPS, new menu entries, **touch for a game made for buttons** | [running-game.md](references/running-game.md) |
 | **Old Windows game**: REA, Ghidra, writing findings, replacing DirectX | [knowledge/windows-games.md](references/knowledge/windows-games.md) |
 | **Clean room**: rewriting a game only by observing it | [knowledge/clean-room.md](references/knowledge/clean-room.md) |
 | Recognising the player's edition, hashes, finding and importing their files | [player-files.md](references/player-files.md) |
@@ -89,16 +90,16 @@ To bring a project in line, compare it with this skill and report the difference
 | Adding or changing `build.py` commands and presets | [build-py-spec.md](references/build-py-spec.md) for the rules, [build-py.md](references/build-py.md) for how |
 | Branches, changelog, CI, releases, Pages deploy, versioning, GitHub page (topics, social preview) | [ci-release.md](references/ci-release.md) |
 | GitHub rulesets, secret blocking, what agents must not bypass | [github-protection.md](references/github-protection.md) |
-| Browser build, storage, threads | [web.md](references/web.md) |
+| Browser build, storage and keeping saves safe, threads | [web.md](references/web.md) |
 | Optional ready-made web portal: structure, style, how to reuse it | [web-portal.md](references/web-portal.md) |
 | APK, signing, launcher, backup, checklist before the first public APK | [android.md](references/android.md) |
 | Linux, Steam Deck and macOS packages (mostly others' experience) | [linux-macos.md](references/linux-macos.md) |
-| Relay server, Worker, save sync, online matches | [worker.md](references/worker.md) |
+| Which relay server to use, Worker, save sync, online matches, Cloudflare traps | [worker.md](references/worker.md) |
 | Making original 3D models (Meshy), **saving space by keeping only the GLB and rebuilding FBX, OBJ, USDZ, STL with Blender**, audio, large amounts of text | [original-assets.md](references/original-assets.md) |
-| Checking pictures, sound, browser or phone without a person; a program that hangs; flaky or non-deterministic tests; measuring speed | [testing.md](references/testing.md) |
+| Checking pictures, sound, browser or phone without a person; a computer without a graphics card; a program that hangs; flaky or non-deterministic tests; measuring speed | [testing.md](references/testing.md) |
 | Shell traps on Windows, several agents or worktrees, large merges, collecting lessons from sessions | [working-with-agents.md](references/working-with-agents.md) |
 
-`assets/optional/` holds files to copy when needed: a small `build.py` for simple projects, release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method, and the Blender script that rebuilds 3D formats from a GLB.
+`assets/optional/` holds files to copy when needed: a small `build.py` for simple projects, release and Pages workflows, GitHub rulesets, `AGENTS.md` blocks by method, a test that keeps the browser storage names of each site apart, and the Blender script that rebuilds 3D formats from a GLB.
 
 ## Keeping this skill current
 

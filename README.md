@@ -2,7 +2,7 @@
 
 An [Agent Skill](https://agentskills.io) with my method for cross-platform game recomps: repository layout, `build.py`, CI and releases, web, Android, Cloudflare Worker, and keeping game data out of everything public.
 
-It is opinionated: it records what worked in [hell2k](https://github.com/VFansss/hell2k), [smashset-forever](https://github.com/VFansss/smashset-forever) and [colline](https://github.com/VFansss/colline). Fork it and change the rules to suit your own projects.
+It is opinionated: it records what worked in [hell2k](https://github.com/VFansss/hell2k), [bomb2k5](https://github.com/VFansss/bomb2k5), [smashset-forever](https://github.com/VFansss/smashset-forever) and [colline](https://github.com/VFansss/colline). Fork it and change the rules to suit your own projects.
 
 ## Install
 
@@ -91,7 +91,7 @@ skills/v-recomp/
     knowledge/         experience by kind of game: PSP, old Windows games, clean room
   scripts/scaffold.py  creates a new project
   assets/project/      templates used by the scaffolder
-  assets/optional/     release and Pages workflows, GitHub rulesets, AGENTS.md blocks, 3D format restorer
+  assets/optional/     release and Pages workflows, GitHub rulesets, AGENTS.md blocks, storage test, 3D format restorer
 skills/commands/       one folder per command: v-braindump, v-recomp-learn
 tests/                 scaffolds a project, builds, tests and packages it
 ```
