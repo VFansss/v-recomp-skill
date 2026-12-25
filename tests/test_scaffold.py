@@ -100,6 +100,22 @@ class LiteBuildTests(unittest.TestCase):
         self.assertEqual(done, ["a"])
 
 
+class WebStorageGuardTests(unittest.TestCase):
+    GUARD = ROOT / "skills" / "v-recomp" / "assets" / "optional" / "tests" / "test_web_storage.py"
+
+    def test_guard_accepts_our_names_and_refuses_others(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            guard, page = Path(tmp) / "tests" / "test_web_storage.py", Path(tmp) / "web" / "app.js"
+            guard.parent.mkdir()
+            page.parent.mkdir()
+            guard.write_text(self.GUARD.read_text(encoding="utf-8").replace('"my-game"', '"test-game"'), encoding="utf-8")
+            for code, passes in (('const KEY = "test-game-volume"; localStorage.setItem(KEY, 1)', True),
+                                 ('localStorage.setItem("volume", 1)', False), ("no storage at all", False)):
+                page.write_text(code, encoding="utf-8")
+                result = py(guard, cwd=Path(tmp))
+                self.assertEqual(result.returncode == 0, passes, code + result.stderr)
+
+
 class SkillFileTests(unittest.TestCase):
     def test_names_match_their_folders(self) -> None:
         """Agents find a skill or command by its folder, and refuse it when the name differs."""
