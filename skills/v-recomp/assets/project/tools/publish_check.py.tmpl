@@ -85,6 +85,10 @@ def built_files(paths: list[str]) -> Iterator[Path]:
 
 
 def main(paths: list[str]) -> int:
+    if any(Path(path).resolve() == ROOT for path in paths):
+        print("publish_check FAILED: this is the whole repository, with the folders Git ignores. "
+              "Give no path to check what Git would publish.", file=sys.stderr)
+        return 1
     rules = load_rules()
     try:
         files = list(built_files(paths)) if paths else repo_files(ROOT)

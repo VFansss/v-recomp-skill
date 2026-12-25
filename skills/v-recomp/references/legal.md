@@ -24,7 +24,7 @@ A few in-game screenshots at native resolution are acceptable for the README. Lo
 ## Enforcement
 
 `tools/publish_check.py` reads `config/publish_check.json` and works in two modes:
-- `build.py check legal` scans tracked and non-ignored files. `build.py chain check-all` runs it first.
+- `build.py check legal` scans tracked and non-ignored files. `build.py chain check-all` runs it first. Do not give it `.`: that also reads the ignored folders, with the game inside, and reported 409 problems in a clean project. The template now refuses it.
 - **Generated code inside a compiled program** cannot be recognised by names or headers. Put a text such as `MYGAME-NO-GAME-CODE` in the stub source that is linked only when no generated code is, and refuse a finished program without it, as hell2k's `tools/publish_check.py` does. It fails safe: forgetting the text blocks a legal build and cannot let a private one through.
 - `build.py check legal dist/windows` scans built folders and archives, including the contents of APKs and zips.
 
@@ -34,7 +34,7 @@ The second mode matters because outputs are gitignored: a repository scan passes
 
 For each game add exact file names, name patterns, and magic bytes of its containers. Magics catch renamed files. If the recompiler does not emit `sub_XXXXXXXX` functions, add its marker.
 
-The check covers the current files, not git history. If game data was ever committed, stop and tell the owner: deleting the file in a new commit does not remove it.
+The check covers the current files, not git history. If game data was ever committed, stop and tell the owner: deleting the file in a new commit does not remove it. Cleaning the history needs `git filter-repo` and a force-push, and the refs of old pull requests keep the files until GitHub support removes them (not tried).
 
 ## Licenses
 

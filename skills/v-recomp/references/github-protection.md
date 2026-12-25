@@ -20,6 +20,8 @@ There is deliberately no script for this: it would be more code to maintain for 
 1. **Settings → Rules → Rulesets → New ruleset → Import a ruleset**, once per file, then **Create**.
 2. **Settings → Advanced Security → Secret Protection**: enable it and **Push protection**. The menu name changes now and then; search the settings page for "push protection".
 
+If the owner explicitly asks an agent to do step 1, `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>` imports the same files. Then read the effective rules again, as below. Keep the two rulesets separate: only the pull request rule has a bypass.
+
 Rulesets and push protection are free on public repositories. On private ones they can require a paid plan: say so and remind the owner when the repository becomes public.
 
 ## Be persistent
@@ -40,7 +42,7 @@ Do this when the GitHub repository is created, when it becomes public, and befor
 ## Agents and the bypass
 
 Agents usually run with the owner's account, so GitHub lets them bypass everything too. The rulesets do not stop an agent; this rule does. Without an explicit request from the owner for that specific action, an agent never:
-- pushes directly to `master` or merges with failing CI;
+- pushes directly to `master` or merges a pull request, least of all with failing CI. "Open the pull request, approve it" is not permission to merge. The approval itself fails with `Can not approve your own pull request`, because agents run as its author: say so and wait;
 - creates, moves or deletes a `v*` tag, or deletes a release;
 - changes or disables a protection.
 

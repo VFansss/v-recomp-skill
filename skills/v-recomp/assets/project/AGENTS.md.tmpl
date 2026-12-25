@@ -14,7 +14,7 @@ Rules for contributors and coding agents.
 ## 2. Toolchain
 - `build.py` (Python 3, stdlib only) + CMake presets + Ninja. Everything works natively on Windows, macOS and Linux: no WSL2, no required shell scripts.
 - Commands are `build.py <category> <command>`, with categories `build`, `run`, `install`, `check`, `project` and `chain`. Workflows use them too: change both together.
-- Run it with `py build.py` on Windows and `python3 build.py` on macOS and Linux.
+- Run it with `py build.py` on Windows and `python3 build.py` on macOS and Linux. Without arguments it opens a menu and waits for a key: agents always name a command, or `--help`.
 - `BUILDING.md` explains how to build everything and is linked from `README.md`. Update it in the same commit that changes a command, requirement or target.
 - `src/core/` is standard C++20 with no SDL or OS headers. Platform code lives outside it.
 - Paths and tool versions of one person's computer do not belong here. Keep them in a gitignored file or in the agent's own memory.
@@ -47,6 +47,6 @@ Rules for contributors and coding agents.
 
 ## 7. Actions that need the owner's explicit request
 Agents often run with the owner's GitHub account, so GitHub will not stop them. Never do these on your own initiative:
-- push directly to `master`, or merge with failing CI;
+- push directly to `master`, or merge a pull request. "Open it" and "approve it" do not mean "merge it";
 - create, move or delete a `v*` tag, or delete a release;
 - change or disable a repository protection.
