@@ -4,7 +4,7 @@
 
 **Every cross-platform recomp has the same page around the game: same blocks, same order, same names.** This is a fixed rule of the owner. A player who knows one of these sites must find everything at once in the next. The pages are not copies: colours, drawings, texts and features belong to each game, but the resemblance should be as close as the game allows.
 
-Do not design another layout and do not ask which one to use. Live examples: [hell2k](https://vfansss.github.io/hell2k/), the reference, and [smashset-forever](https://vfansss.github.io/smashset-forever/). [bomb2k5](https://github.com/VFansss/bomb2k5) follows it too. Measured in a browser on 2026-12-26: on a desktop the blocks they share are in the same order in all three, and on a phone all three bring the Memory Card above the game box.
+Do not design another layout and do not ask which one to use. Live examples: [hell2k](https://vfansss.github.io/hell2k/), the reference, and [smashset-forever](https://vfansss.github.io/smashset-forever/). [bomb2k5](https://github.com/VFansss/bomb2k5) follows it too. Measured in a browser on 2026-12-26: on a desktop the blocks they share are in the same order in all three, and on a phone all three bring the Memory Card above the game box, which is [the exception](#on-a-phone) and not the model.
 
 General browser rules are in [web.md](web.md).
 
@@ -56,11 +56,12 @@ A game that needs no file from the player goes straight to Ready.
 
 ## On a phone
 
-The order changes in one point: **the Memory Card goes up, right under the header**, because a phone is often used to move saves between devices. In hell2k and bomb2k5 the page becomes: header, Memory Card, phone banner, notice, game box with its bar, and the rest as before.
+**Normally the order is that of the list above**: header, notice, phone banner, game box with its bar, then the Memory Card and the rest. Header links become icons and keep their names for screen readers. Steps, Controls and About go in one column.
 
-- The condition is `(max-width: 680px), (hover: none) and (pointer: coarse)`, checked again when it changes.
-- The elements are really moved in the page (`notice.before(memoryCard, banner)`), not only shifted with CSS, so keyboard and screen readers follow what is seen.
-- Header links become icons and keep their names for screen readers. Steps, Controls and About go in one column.
+**Exception, case by case: the Memory Card above the game box.** It makes sense when people open the page on a phone mostly to move saves to another device, not to play. Propose it with the reason; the owner decides. hell2k, bomb2k5 and smashset-forever do it today, so **code copied from them brings the exception along**:
+
+- To have the normal order, leave out the function that moves the blocks: `prioritizeMobileMemoryCard` at the top of hell2k's `portal.js`, `orderSections` in bomb2k5's `app.js`. The order written in `index.html` is already the normal one. Leave out also `.saves { margin: 0 auto 16px; }` in the phone rules of `portal.css`, or the Memory Card touches the bar above it.
+- To keep the exception, really move the elements in the page (`notice.before(memoryCard, banner)`), not only with CSS, so that keyboard and screen readers follow what is seen. The condition is `(max-width: 680px), (hover: none) and (pointer: coarse)`, checked again when it changes.
 
 ## What stays the same and what is free
 
