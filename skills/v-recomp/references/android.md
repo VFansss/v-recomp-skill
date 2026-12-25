@@ -81,7 +81,7 @@ SDL loads `libmain.so`, so the CMake target needs `OUTPUT_NAME main` on Android.
 - Import into a temporary file or folder and swap it in only after validation, so a wrong file never breaks a working installation. Copy off the main thread and show progress.
 - If the game data has disappeared, return to the launcher instead of starting without it.
 - Restart the game process or session after importing another copy or a save.
-- The launcher uses the web portal's colours and wording, and settings with the same groups, when the project has a portal.
+- The launcher uses the web page's colours, names and order of blocks, and settings with the same groups: see [web-portal.md](web-portal.md#from-top-to-bottom).
 - Saves can be managed before the game data is imported.
 - Use dynamic shortcuts, not static ones: those contain a fixed package name and break with the `.debug` ID.
 - Give switches explicit graphics and sizes in `dp`, with title and description in a column that can wrap: the system ones were almost invisible in hell2k at 120% text size. Test with large text and dark mode.

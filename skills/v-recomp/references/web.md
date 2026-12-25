@@ -80,9 +80,9 @@ How to test the page: [testing.md](testing.md#browser).
 
 ## Page around the game
 
-Whatever the page looks like: Play is an explicit click, which also unlocks audio; saves can be managed without starting the game; keyboard, touch and gamepad work at desktop and phone widths. Load the page script that defines `Module` before Emscripten's generated script.
+**Its structure is the same in every project**: header, notices, game box with its bar, Memory Card, Controls and About, native downloads, footer. Read [web-portal.md](web-portal.md) before writing the first line of the page.
 
-A complete portal is available and optional: see [web-portal.md](web-portal.md).
+Play is an explicit click, which also unlocks audio; saves can be managed without starting the game; keyboard, touch and gamepad work at desktop and phone widths. Load the page script that defines `Module` before Emscripten's generated script.
 
 ## Interface traps
 

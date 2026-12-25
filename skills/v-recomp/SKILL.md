@@ -1,6 +1,6 @@
 ---
 name: v-recomp
-description: VFansss's method for cross-platform game recompilations, ports and engine reimplementations (Web, Windows, macOS, Linux, Android). Use it to start a new recomp or port, and whenever such a project needs its build.py, CMake presets, CI/release pipeline, GitHub Pages web build, Android build, Cloudflare Worker, .references folder, AGENTS.md, versioning or game-data hygiene set up, changed, reviewed or brought in line with the other projects, and whenever PSP recompilation, PSP-V-JIT, reverse engineering an old Windows game with REA or Ghidra, a clean-room rewrite, or making original 3D models or audio for a game comes up, even if the user only says "new recomp", "nuovo recomp", "porting" or "fai come in hell2k / smashset".
+description: VFansss's method for cross-platform game recompilations, ports and engine reimplementations (Web, Windows, macOS, Linux, Android). Use it to start a new recomp or port, and whenever such a project needs its build.py, CMake presets, CI/release pipeline, GitHub Pages web build, web page or portal around the game, Android build, Cloudflare Worker, .references folder, AGENTS.md, versioning or game-data hygiene set up, changed, reviewed or brought in line with the other projects, and whenever PSP recompilation, PSP-V-JIT, reverse engineering an old Windows game with REA or Ghidra, a clean-room rewrite, or making original 3D models or audio for a game comes up, even if the user only says "new recomp", "nuovo recomp", "porting" or "fai come in hell2k / smashset".
 license: MIT
 ---
 
@@ -19,6 +19,7 @@ Projects legitimately diverge. What matters is knowing which differences are fin
 - `build.py` is the single entry point: Python 3, stdlib only, native on every OS. No WSL2, no required shell scripts.
 - `BUILDING.md` always exists and is linked from `README.md`. People build either with `build.py` or by reading it, so the two must agree.
 - Original game files and reference repositories stay in gitignored folders; `.references/` is read-only.
+- The web page around the game has the same structure in every project: same blocks, same order, same names, from the header to the footer with its donation link. Theme, texts and features are the game's own. See [web-portal.md](references/web-portal.md).
 - Agents never bump the MAJOR version.
 - Tests run without game data. Repository content is in English; talk to the user in their language.
 
@@ -91,7 +92,7 @@ To bring a project in line, compare it with this skill and report the difference
 | Branches, changelog, CI, releases, Pages deploy, versioning, GitHub page (topics, social preview) | [ci-release.md](references/ci-release.md) |
 | GitHub rulesets, secret blocking, what agents must not bypass | [github-protection.md](references/github-protection.md) |
 | Browser build, storage and keeping saves safe, threads | [web.md](references/web.md) |
-| Optional ready-made web portal: structure, style, how to reuse it | [web-portal.md](references/web-portal.md) |
+| **The web page around the game**: the structure every project follows, block by block, on desktop and phone; style; reusing hell2k's code | [web-portal.md](references/web-portal.md) |
 | APK, signing, launcher, backup, checklist before the first public APK | [android.md](references/android.md) |
 | Linux, Steam Deck and macOS packages (mostly others' experience) | [linux-macos.md](references/linux-macos.md) |
 | Which relay server to use, Worker, save sync, online matches, Cloudflare traps | [worker.md](references/worker.md) |
