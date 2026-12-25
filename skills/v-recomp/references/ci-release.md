@@ -113,7 +113,7 @@ When builds get slow, add ccache and a dependency-source cache as in smashset-fo
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
-      - uses: mymindstorm/setup-emsdk@v16
+      - uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984  # v16
         with:
           version: "7.0.1"  # keep equal to the version in BUILDING.md
       - name: Build
@@ -127,6 +127,8 @@ When builds get slow, add ccache and a dependency-source cache as in smashset-fo
           path: dist/web
           if-no-files-found: error
 ```
+
+`setup-emsdk` belongs to Emscripten's own organisation. Its old name, `mymindstorm/setup-emsdk`, works only because GitHub redirects it. The commit is written in full because a tag can be moved to other code.
 
 `build web` puts only the files to publish in `dist/web/`; never upload a folder of `build/`. In a job that uploads packages, name the folder of the command (`dist/windows/*.zip`): with `dist/*/*.zip` the artifact keeps the subfolders. In the repository settings, Pages must use "GitHub Actions" as its source; with the owner's agreement, `gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow` does it. On private repositories Pages needs a paid plan.
 
